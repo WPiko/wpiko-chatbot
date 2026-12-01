@@ -15,6 +15,7 @@ function wpiko_chatbot_conversation_memory_section()
     if (isset($_POST['action']) && $_POST['action'] === 'save_conversation_memory') {
         check_admin_referer('save_conversation_memory', 'conversation_memory_nonce');
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wpiko_chatbot_sanitize_conversation_memory() only allows known values.
         $memory = isset($_POST['conversation_memory']) ? wpiko_chatbot_sanitize_conversation_memory(wp_unslash($_POST['conversation_memory'])) : 'tab';
         update_option('wpiko_chatbot_conversation_memory', $memory);
 

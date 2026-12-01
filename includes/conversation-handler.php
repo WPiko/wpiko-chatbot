@@ -55,12 +55,14 @@ function wpiko_chatbot_get_last_response_id($session_id)
     global $wpdb;
     $table_name = $wpdb->prefix . 'wpiko_chatbot_conversations';
 
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $response_id = $wpdb->get_var($wpdb->prepare(
         "SELECT openai_response_id FROM `$table_name` 
          WHERE session_id = %s AND openai_response_id IS NOT NULL AND openai_response_id != '' 
          ORDER BY timestamp DESC LIMIT 1",
         $session_id
     ));
+    // phpcs:enable
 
     return $response_id;
 }
@@ -78,6 +80,7 @@ function wpiko_chatbot_save_response_id($session_id, $response_id)
     $table_name = $wpdb->prefix . 'wpiko_chatbot_conversations';
 
     // Update the most recent assistant message that doesn't have a response ID yet
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $result = $wpdb->query($wpdb->prepare(
         "UPDATE `$table_name` 
          SET openai_response_id = %s 
@@ -89,6 +92,7 @@ function wpiko_chatbot_save_response_id($session_id, $response_id)
         $response_id,
         $session_id
     ));
+    // phpcs:enable
 
     return $result !== false;
 }
@@ -145,7 +149,7 @@ function wpiko_chatbot_get_conversations($per_page, $offset, $start_date = '', $
     // Note: Using inline SQL to satisfy Plugin Check requirements
     if (!empty($start_date) && !empty($end_date)) {
         // Both dates provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_results($wpdb->prepare(
             "SELECT 
                 c1.session_id, 
@@ -192,9 +196,10 @@ function wpiko_chatbot_get_conversations($per_page, $offset, $start_date = '', $
             $per_page,
             $offset
         ));
+        // phpcs:enable
     } elseif (!empty($start_date)) {
         // Only start date provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_results($wpdb->prepare(
             "SELECT 
                 c1.session_id, 
@@ -240,9 +245,10 @@ function wpiko_chatbot_get_conversations($per_page, $offset, $start_date = '', $
             $per_page,
             $offset
         ));
+        // phpcs:enable
     } elseif (!empty($end_date)) {
         // Only end date provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_results($wpdb->prepare(
             "SELECT 
                 c1.session_id, 
@@ -288,9 +294,10 @@ function wpiko_chatbot_get_conversations($per_page, $offset, $start_date = '', $
             $per_page,
             $offset
         ));
+        // phpcs:enable
     } else {
         // No date filters
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_results($wpdb->prepare(
             "SELECT 
                 c1.session_id, 
@@ -334,6 +341,7 @@ function wpiko_chatbot_get_conversations($per_page, $offset, $start_date = '', $
             $per_page,
             $offset
         ));
+        // phpcs:enable
     }
 }
 
@@ -346,30 +354,34 @@ function wpiko_chatbot_get_total_conversations($start_date = '', $end_date = '')
     // Build query based on which date filters are provided
     if (!empty($start_date) && !empty($end_date)) {
         // Both dates provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(DISTINCT session_id) FROM {$table_name} WHERE timestamp >= %s AND timestamp <= %s",
             $start_date . ' 00:00:00',
             $end_date . ' 23:59:59'
         ));
+        // phpcs:enable
     } elseif (!empty($start_date)) {
         // Only start date provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(DISTINCT session_id) FROM {$table_name} WHERE timestamp >= %s",
             $start_date . ' 00:00:00'
         ));
+        // phpcs:enable
     } elseif (!empty($end_date)) {
         // Only end date provided
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(DISTINCT session_id) FROM {$table_name} WHERE timestamp <= %s",
             $end_date . ' 23:59:59'
         ));
+        // phpcs:enable
     } else {
         // No date filters - no user input, safe to run without prepare
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         return $wpdb->get_var("SELECT COUNT(DISTINCT session_id) FROM {$table_name}");
+        // phpcs:enable
     }
 }
 
@@ -391,18 +403,20 @@ function wpiko_chatbot_get_conversation_page($session_id, $per_page)
         return 1;
     }
 
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $table_name is safe prefix; one lookup when a link is opened.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $last_message = $wpdb->get_var($wpdb->prepare("SELECT MAX(timestamp) FROM {$table_name} WHERE session_id = %s", $session_id));
+    // phpcs:enable
     if (empty($last_message)) {
         return 1;
     }
 
     // Conversations with a newer last message come before it (same order as wpiko_chatbot_get_conversations()).
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $table_name is safe prefix; one lookup when a link is opened.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $newer = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM (SELECT session_id FROM {$table_name} GROUP BY session_id HAVING MAX(timestamp) > %s) AS newer_conversations",
         $last_message
     ));
+    // phpcs:enable
 
     return (int) floor($newer / max(1, (int) $per_page)) + 1;
 }
@@ -487,7 +501,7 @@ function wpiko_chatbot_search_conversations()
     $table_name = $wpdb->prefix . 'wpiko_chatbot_conversations';
     $like = '%' . $wpdb->esc_like($search) . '%';
 
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is safe prefix
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $results = $wpdb->get_results($wpdb->prepare(
         "SELECT
             c1.session_id,
@@ -528,6 +542,7 @@ function wpiko_chatbot_search_conversations()
         $like,
         $like
     ));
+    // phpcs:enable
 
     $html = '';
     $results = wpiko_chatbot_add_conversation_costs((array) $results);
@@ -870,7 +885,7 @@ function wpiko_chatbot_download_emails()
         $having = $wpdb->prepare('HAVING last_seen >= %s', wp_date('Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS));
     }
 
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $having is prepared above.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $rows = $wpdb->get_results(
         "SELECT user_email,
                 MAX(CASE WHEN role = 'user' THEN user_name END) AS user_name,
@@ -885,6 +900,7 @@ function wpiko_chatbot_download_emails()
          {$having}
          ORDER BY last_seen DESC"
     );
+    // phpcs:enable
 
     if (empty($rows)) {
         wp_send_json_error($days ? 'No email addresses in the selected period.' : 'No email addresses collected yet.');

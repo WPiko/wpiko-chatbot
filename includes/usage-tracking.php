@@ -92,8 +92,9 @@ function wpiko_chatbot_cleanup_usage()
     }
     $cutoff = gmdate('Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS);
     $table = wpiko_chatbot_usage_table();
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Internal table name.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $wpdb->query($wpdb->prepare("DELETE FROM `$table` WHERE created_at < %s LIMIT 10000", $cutoff));
+    // phpcs:enable
 }
 add_action('wpiko_chatbot_cleanup_usage', 'wpiko_chatbot_cleanup_usage');
 
@@ -550,7 +551,7 @@ function wpiko_chatbot_usage_totals($start_gmt, $end_gmt)
     $source_keys = array_keys($sources);
     $placeholders = implode(',', array_fill(0, count($source_keys), '%s'));
     $suppressed = $wpdb->suppress_errors(true);
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name and placeholders are internal.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT source, COUNT(*) AS calls, SUM(input_tokens) AS input, SUM(cached_tokens) AS cached,
             SUM(output_tokens) AS output, SUM(reasoning_tokens) AS reasoning, SUM(search_calls) AS search_calls,
@@ -559,16 +560,18 @@ function wpiko_chatbot_usage_totals($start_gmt, $end_gmt)
          GROUP BY source",
         array_merge(array($start_gmt, $end_gmt), $source_keys)
     ), ARRAY_A);
+    // phpcs:enable
 
     $conversation_sources = wpiko_chatbot_usage_conversation_sources();
     if (!empty($conversation_sources)) {
         $conversation_placeholders = implode(',', array_fill(0, count($conversation_sources), '%s'));
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name and placeholders are internal.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
         $totals['conversations'] = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(DISTINCT session_id) FROM `$table`
              WHERE created_at >= %s AND created_at < %s AND session_id <> '' AND source IN ($conversation_placeholders)",
             array_merge(array($start_gmt, $end_gmt), $conversation_sources)
         ));
+        // phpcs:enable
     }
     $wpdb->suppress_errors($suppressed);
 
@@ -633,13 +636,14 @@ function wpiko_chatbot_usage_costs_by_model($start_gmt, $end_gmt)
     }
     $placeholders = implode(',', array_fill(0, count($source_keys), '%s'));
     $suppressed = $wpdb->suppress_errors(true);
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name and placeholders are internal.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT model, SUM(token_cost + search_cost) AS cost FROM `$table`
          WHERE created_at >= %s AND created_at < %s AND source IN ($placeholders)
          GROUP BY model ORDER BY cost DESC",
         array_merge(array($start_gmt, $end_gmt), $source_keys)
     ), ARRAY_A);
+    // phpcs:enable
     $wpdb->suppress_errors($suppressed);
 
     $costs = array();
@@ -732,8 +736,9 @@ function wpiko_chatbot_usage_has_earlier_chats($since)
     // The conversations table stores database server time; compare in site time, which is close enough here.
     $before = $since->format('Y-m-d H:i:s');
     $suppressed = $wpdb->suppress_errors(true);
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Internal table name; one cheap lookup on the Dashboard during the first two months.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $found = $wpdb->get_var($wpdb->prepare("SELECT 1 FROM `$table` WHERE role = 'assistant' AND timestamp < %s LIMIT 1", $before));
+    // phpcs:enable
     $wpdb->suppress_errors($suppressed);
     return (string) $found === '1';
 }
@@ -759,13 +764,14 @@ function wpiko_chatbot_usage_costs_by_session($session_ids)
     $session_placeholders = implode(',', array_fill(0, count($session_ids), '%s'));
     $source_placeholders = implode(',', array_fill(0, count($sources), '%s'));
     $suppressed = $wpdb->suppress_errors(true);
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name and placeholders are internal; one query per inbox page.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT session_id, SUM(token_cost + search_cost) AS cost FROM `$table`
          WHERE session_id IN ($session_placeholders) AND source IN ($source_placeholders)
          GROUP BY session_id",
         array_merge($session_ids, $sources)
     ), ARRAY_A);
+    // phpcs:enable
     $wpdb->suppress_errors($suppressed);
 
     $costs = array();
@@ -793,7 +799,7 @@ function wpiko_chatbot_usage_conversation_totals($session_id)
     $table = wpiko_chatbot_usage_table();
     $placeholders = implode(',', array_fill(0, count($sources), '%s'));
     $suppressed = $wpdb->suppress_errors(true);
-    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name and placeholders are internal; one conversation.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name comes from $wpdb->prefix and a fixed string; the IN () placeholder lists are built here; values use placeholders.
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT source, model, COUNT(*) AS calls, SUM(search_calls) AS search_calls, SUM(input_tokens) AS input,
             SUM(output_tokens) AS output, SUM(token_cost) AS token_cost, SUM(search_cost) AS search_cost, SUM(priced = 0) AS unpriced
@@ -801,6 +807,7 @@ function wpiko_chatbot_usage_conversation_totals($session_id)
          GROUP BY source, model",
         array_merge(array($session_id), $sources)
     ), ARRAY_A);
+    // phpcs:enable
     $wpdb->suppress_errors($suppressed);
 
     if (empty($rows)) {

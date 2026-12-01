@@ -5,7 +5,6 @@
  * Description: AI chatbot powered by your own OpenAI account. Learns your pages in minutes and answers visitors 24/7. No monthly subscription.
  * Version: 2.1.8
  * Requires at least: 6.0
- * Tested up to: 7.2
  * Requires PHP: 7.0
  * Author: WPiko
  * Author URI: https://wpiko.com
@@ -71,15 +70,19 @@ function wpiko_chatbot_maybe_upgrade_database()
     }
 
     // Check if the openai_response_id column exists
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $column_exists = $wpdb->get_results(
         "SHOW COLUMNS FROM `{$table_name}` LIKE 'openai_response_id'"
     );
+    // phpcs:enable
 
     // If column doesn't exist, add it
     if (empty($column_exists)) {
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         $wpdb->query(
             "ALTER TABLE `{$table_name}` ADD COLUMN `openai_response_id` VARCHAR(255) DEFAULT NULL"
         );
+        // phpcs:enable
 
         // Update version to mark migration as complete
         update_option('wpiko_chatbot_db_version', '1.1');
@@ -315,8 +318,10 @@ function wpiko_chatbot_ajax_handler()
     }
 
     // Reject malformed or oversized input before reserving capacity.
-    if (!isset($_POST['message']) || !is_string($_POST['message']) || trim($_POST['message']) === '' || strlen(wp_unslash($_POST['message'])) > 16000) {
-        $input_error = isset($_POST['message']) && is_string($_POST['message']) && strlen(wp_unslash($_POST['message'])) > 16000
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only measured here; sanitized below.
+    $raw_message = isset($_POST['message']) && is_string($_POST['message']) ? wp_unslash($_POST['message']) : null;
+    if ($raw_message === null || trim($raw_message) === '' || strlen($raw_message) > 16000) {
+        $input_error = $raw_message !== null && strlen($raw_message) > 16000
             ? __('Your message is too long. Please shorten it and try again.', 'wpiko-chatbot')
             : __('Please enter a message.', 'wpiko-chatbot');
         if ($is_streaming_request) {

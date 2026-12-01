@@ -47,7 +47,9 @@ function wpiko_chatbot_cleanup_rate_limits()
 {
     global $wpdb;
     $table = $wpdb->prefix . 'wpiko_chatbot_rate_limits';
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE expires_at <= %d LIMIT 10000", time()));
+    // phpcs:enable
 }
 add_action('wpiko_chatbot_cleanup_rate_limits', 'wpiko_chatbot_cleanup_rate_limits');
 
@@ -66,14 +68,17 @@ function wpiko_chatbot_rate_limit_reserve($scope, $identity, $limit, $window)
     $now = time();
     $expires = $now + $window;
     $previous = $wpdb->suppress_errors(true);
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
     $inserted = $wpdb->query($wpdb->prepare(
         "INSERT IGNORE INTO $table (bucket_key, request_count, expires_at) VALUES (%s, 0, %d)",
         $key, $expires
     ));
+    // phpcs:enable
     $reserved = false;
     if ($inserted !== false) {
         // The condition and increment execute under the database's row lock.
         // Assignment order matters: evaluate the old expiry before replacing it.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; values use placeholders.
         $reserved = $wpdb->query($wpdb->prepare(
             "UPDATE $table
              SET request_count = IF(expires_at <= %d, 1, request_count + 1),
@@ -81,6 +86,7 @@ function wpiko_chatbot_rate_limit_reserve($scope, $identity, $limit, $window)
              WHERE bucket_key = %s AND (expires_at <= %d OR request_count < %d)",
             $now, $now, $expires, $key, $now, $limit
         ));
+        // phpcs:enable
     }
     $wpdb->suppress_errors($previous);
     return $reserved === 1;

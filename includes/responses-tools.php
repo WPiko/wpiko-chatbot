@@ -11,7 +11,7 @@ function wpiko_chatbot_private_orders_retired() {
 function wpiko_chatbot_chat_browser_token($refresh = false) {
     static $token = null;
     static $refreshed = false;
-    $cookie = isset($_COOKIE['wpiko_chat_session']) ? (string) $_COOKIE['wpiko_chat_session'] : '';
+    $cookie = isset($_COOKIE['wpiko_chat_session']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['wpiko_chat_session'])) : '';
     if ($token === null) {
         $token = preg_match('/^[a-zA-Z0-9]{48}$/D', $cookie) ? $cookie : wp_generate_password(48, false, false);
     }
