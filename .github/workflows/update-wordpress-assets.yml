@@ -1,10 +1,8 @@
 name: Update WordPress.org artwork
 
+# Runs only when started by hand: Actions → Update WordPress.org artwork → Run workflow.
+# Pushes never publish artwork; the verify workflow still checks it on every push.
 on:
-  push:
-    branches: [main]
-    paths:
-      - wordpress-org-assets/**
   workflow_dispatch:
     inputs:
       publish:
@@ -33,7 +31,7 @@ jobs:
 
       - name: Validate artwork and publishing secrets
         env:
-          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          PUBLISH: ${{ inputs.publish }}
           HAS_SVN_USERNAME: ${{ secrets.SVN_USERNAME != '' }}
           HAS_SVN_PASSWORD: ${{ secrets.SVN_PASSWORD != '' }}
         run: |
@@ -50,9 +48,9 @@ jobs:
 
       - name: Stage or publish only directory artwork
         env:
-          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
-          SVN_USERNAME: ${{ (github.event_name == 'push' || inputs.publish) && secrets.SVN_USERNAME || '' }}
-          SVN_PASSWORD: ${{ (github.event_name == 'push' || inputs.publish) && secrets.SVN_PASSWORD || '' }}
+          PUBLISH: ${{ inputs.publish }}
+          SVN_USERNAME: ${{ inputs.publish && secrets.SVN_USERNAME || '' }}
+          SVN_PASSWORD: ${{ inputs.publish && secrets.SVN_PASSWORD || '' }}
         run: |
           if [ "$PUBLISH" = true ]; then
             python3 .github/scripts/update-wordpress-assets.py --publish

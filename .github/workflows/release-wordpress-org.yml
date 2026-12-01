@@ -3,8 +3,8 @@ name: Publish to WordPress.org
 on:
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: Test only (leave unchecked to publish the plugin version)
+      publish:
+        description: Publish this release (leave unticked for a test run)
         type: boolean
         required: true
         default: false
@@ -43,7 +43,7 @@ jobs:
       - name: Validate release and artwork
         id: release
         env:
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ !inputs.publish }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::Select main when running this workflow."
@@ -60,7 +60,7 @@ jobs:
       # A retry may reuse a tag for this exact commit, but never replace one.
       # GITHUB_TOKEN tag pushes do not trigger another workflow run.
       - name: Create the GitHub version tag
-        if: ${{ !inputs.dry_run }}
+        if: ${{ inputs.publish }}
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
@@ -78,14 +78,14 @@ jobs:
         id: deploy
         uses: 10up/action-wordpress-plugin-deploy@008657da18d18e065aaaccd287fa3af53ff768a1
         with:
-          dry-run: ${{ inputs.dry_run }}
+          dry-run: ${{ !inputs.publish }}
           generate-zip: true
         env:
           SLUG: wpiko-chatbot
           ASSETS_DIR: wordpress-org-assets
-          VERSION: ${{ !inputs.dry_run && steps.release.outputs.version || format('verify-release-{0}-{1}', github.run_id, github.run_attempt) }}
-          SVN_USERNAME: ${{ !inputs.dry_run && secrets.SVN_USERNAME || '' }}
-          SVN_PASSWORD: ${{ !inputs.dry_run && secrets.SVN_PASSWORD || '' }}
+          VERSION: ${{ inputs.publish && steps.release.outputs.version || format('verify-release-{0}-{1}', github.run_id, github.run_attempt) }}
+          SVN_USERNAME: ${{ inputs.publish && secrets.SVN_USERNAME || '' }}
+          SVN_PASSWORD: ${{ inputs.publish && secrets.SVN_PASSWORD || '' }}
 
       - name: Save plugin package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
