@@ -227,6 +227,72 @@ function wpiko_chatbot_process_emoji($text) {
 }
 
 
+/**
+ * Split the characters that follow a web address in a sentence from the address.
+ *
+ * Punctuation at the end ("…/docs/." or "…/docs/,") and a closing bracket
+ * without its opening one ("(see https://example.com/docs/)") are not part of
+ * the address, as in common Markdown tools. Brackets that belong to the
+ * address stay: https://en.wikipedia.org/wiki/Example_(disambiguation).
+ *
+ * @param string $url Address as found in the text.
+ * @return array{0: string, 1: string} The address and the characters after it.
+ */
+function wpiko_chatbot_split_url_suffix($url) {
+    $url = (string) $url;
+    $end = strlen($url);
+    $extra_round = substr_count($url, ')') - substr_count($url, '(');
+    $extra_square = substr_count($url, ']') - substr_count($url, '[');
+    while ($end > 0) {
+        $last = $url[$end - 1];
+        if (')' === $last && $extra_round > 0) {
+            $extra_round--;
+        } elseif (']' === $last && $extra_square > 0) {
+            $extra_square--;
+        } elseif (false === strpos('.,:;!?*\'"', $last)) {
+            break;
+        }
+        $end--;
+    }
+    return array(substr($url, 0, $end), substr($url, $end));
+}
+
+/**
+ * Render explicit Markdown links, the legacy "[label] URL" form, and bare URLs.
+ * Only an explicit destination can have a title or end in sentence punctuation.
+ */
+function wpiko_chatbot_format_web_links($text, $use_wp_functions) {
+    $site_domain = wp_parse_url(get_site_url(), PHP_URL_HOST);
+    $label = '\[([^\[\]<>]+)\]';
+    $scheme = '(?:https?://|www\.)';
+    $destination = $scheme . '(?:[^\s()<>]|\([^\s()<>]*\))+';
+    $title = '(?:\s+(?:"[^"]*"|\'[^\']*\'))?';
+    $explicit = $label . '\s*\(\s*(' . $destination . ')' . $title . '\s*\)';
+    $bare = '(?:' . $label . '\s*)?(' . $scheme . '[^\s<>"]+)';
+
+    return wpiko_chatbot_replace_message_text('~' . $explicit . '|' . $bare . '~i', function ($matches) use ($site_domain, $use_wp_functions) {
+        $suffix = '';
+        if (isset($matches[4])) {
+            list($url, $suffix) = wpiko_chatbot_split_url_suffix($matches[4]);
+            $label = $matches[3] !== '' ? $matches[3] : $url;
+        } else {
+            list(, $label, $url) = $matches;
+        }
+
+        if (stripos($url, 'www.') === 0) {
+            $url = 'http://' . $url;
+        }
+        $target = wp_parse_url($url, PHP_URL_HOST) === $site_domain ? '' : ' target="_blank"';
+        $link = sprintf('<a href="%s"%s rel="noopener noreferrer">%s</a>',
+            $use_wp_functions ? esc_url($url) : $url,
+            $target,
+            $use_wp_functions ? esc_html($label) : $label
+        );
+        // Pro may append a product card after the link and its sentence punctuation.
+        return apply_filters('wpiko_chatbot_formatted_web_link', $link . $suffix, $url);
+    }, $text);
+}
+
 // Make links clickable
 function wpiko_chatbot_process_links($text, $use_wp_functions = true) {
     // Ensure $text is a string before processing
@@ -243,12 +309,10 @@ function wpiko_chatbot_process_links($text, $use_wp_functions = true) {
     $urls = array();
     
     // First, protect URLs by replacing them with placeholders
-    $text = preg_replace_callback('/(https?:\/\/[^\s<>"]+)/i', function($matches) use (&$urls) {
-        $url = $matches[1];
-        // Handle trailing punctuation and markdown characters
-        $clean_url = rtrim($url, '.,:;!?*');
-        $suffix = substr($url, strlen($clean_url));
-        
+    $text = preg_replace_callback('/((?:https?:\/\/|www\.)[^\s<>"]+)/i', function($matches) use (&$urls) {
+        // Trailing punctuation, markdown characters and an unmatched ")" stay outside.
+        list($clean_url, $suffix) = wpiko_chatbot_split_url_suffix($matches[1]);
+
         $placeholder = '%%URL' . count($urls) . '%%';
         $urls[] = $clean_url;
         return $placeholder . $suffix;
@@ -262,51 +326,8 @@ function wpiko_chatbot_process_links($text, $use_wp_functions = true) {
         return isset($urls[(int)$matches[1]]) ? $urls[(int)$matches[1]] : $matches[0];
     }, $text);
 
-    $site_url = get_site_url();
-    $site_domain = wp_parse_url($site_url, PHP_URL_HOST);
-
-    // Apply filters to allow pro plugin to add contact form functionality
     $text = apply_filters('wpiko_chatbot_processed_markdown', $text);
-
-    // Handle markdown-style links
-    $text = wpiko_chatbot_replace_message_text('/\[([^\]]+)\]\s*\(?\s*((?:https?:\/\/|www\.)[^\s\)]+)\s*\)?/', function($matches) use ($use_wp_functions, $site_domain) {
-        $linkText = $matches[1];
-        $url = trim($matches[2], '()');
-        if (strpos($url, 'www.') === 0) {
-            $url = 'http://' . $url;
-        }
-        
-        $link_domain = wp_parse_url($url, PHP_URL_HOST);
-        $target = ($link_domain === $site_domain) ? '' : ' target="_blank"';
-        
-        if ($use_wp_functions) {
-            $link = sprintf('<a href="%s"%s rel="noopener noreferrer">%s</a>', esc_url($url), $target, esc_html($linkText));
-        } else {
-            $link = "<a href=\"$url\"$target rel=\"noopener noreferrer\">$linkText</a>";
-        }
-        
-        return $link;
-    }, $text);
-
-    // Handle plain URLs
-    $urlPattern = '/((?:https?:\/\/|www\.)[^\s<>"]+)(?![^<>]*>|[^<>]*<\/a>)/i';
-    $text = wpiko_chatbot_replace_message_text($urlPattern, function($matches) use ($use_wp_functions, $site_domain) {
-        $url = rtrim($matches[1], '.,:;!?*');
-        if (strpos($url, 'www.') === 0) {
-            $url = 'http://' . $url;
-        }
-        
-        $link_domain = wp_parse_url($url, PHP_URL_HOST);
-        $target = ($link_domain === $site_domain) ? '' : ' target="_blank"';
-        
-        if ($use_wp_functions) {
-            $link = sprintf('<a href="%s"%s rel="noopener noreferrer">%s</a>', esc_url($url), $target, esc_html($url));
-        } else {
-            $link = "<a href=\"$url\"$target rel=\"noopener noreferrer\">$url</a>";
-        }
-        
-        return $link;
-    }, $text);
+    $text = wpiko_chatbot_format_web_links($text, $use_wp_functions);
 
     // Handle email addresses
     $emailPattern = '/\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,})\b/';

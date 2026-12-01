@@ -1301,6 +1301,42 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Mirrors wpiko_chatbot_split_url_suffix(): punctuation at the end and a
+    // closing bracket without its opening one are not part of the address
+    // ("(see https://example.com/docs/)"); brackets that belong to the
+    // address stay (https://en.wikipedia.org/wiki/Example_(film)).
+    function splitUrlSuffix(url) {
+        // Count real characters so the semicolon in an escaped "&amp;" stays intact.
+        const address = unescapeAddress(url);
+        let end = address.length;
+        let extraRound = address.split(')').length - address.split('(').length;
+        let extraSquare = address.split(']').length - address.split('[').length;
+        while (end > 0) {
+            const last = address[end - 1];
+            if (last === ')' && extraRound > 0) {
+                extraRound--;
+            } else if (last === ']' && extraSquare > 0) {
+                extraSquare--;
+            } else if (!'.,:;!?*\'"'.includes(last)) {
+                break;
+            }
+            end--;
+        }
+        return [escapeHtml(address.slice(0, end)), escapeHtml(address.slice(end))];
+    }
+
+    // The streamed text is HTML-escaped before links are found; an address
+    // goes back to its real characters before it is escaped for href, so
+    // "?a=1&b=2" does not become "?a=1&amp;amp;b=2".
+    function unescapeAddress(url) {
+        return String(url)
+            .replace(/&quot;/g, '"')
+            .replace(/&#0?39;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&');
+    }
+
     // Client-side markdown renderer used while streaming. Mirrors the server-side
     // wpiko_chatbot_process_links()/process_markdown() logic so the in-progress
     // text looks the same as the final message. The authoritative server HTML
@@ -1322,11 +1358,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Protect URLs so markdown emphasis characters inside them are not mangled.
         const urls = [];
-        out = out.replace(/(https?:\/\/[^\s<>"]+)/gi, function (match) {
-            const clean = match.replace(/[.,:;!?*]+$/, '');
-            const suffix = match.slice(clean.length);
-            urls.push(clean);
-            return '%%URL' + (urls.length - 1) + '%%' + suffix;
+        out = out.replace(/((?:https?:\/\/|www\.)[^\s<>"]+)/gi, function (match) {
+            const parts = splitUrlSuffix(match);
+            urls.push(parts[0]);
+            return '%%URL' + (urls.length - 1) + '%%' + parts[1];
         });
 
         // Tables (mirrors wpiko_chatbot_markdown_tables()), before inline formatting.
@@ -1348,21 +1383,23 @@ document.addEventListener('DOMContentLoaded', function () {
             return urls[parseInt(idx, 10)] || '';
         });
 
-        // Markdown-style links [text](url).
-        out = out.replace(/\[([^\]]+)\]\s*\(?\s*((?:https?:\/\/|www\.)[^\s)]+)\s*\)?/g, function (match, label, url) {
-            url = url.replace(/^\(+|\)+$/g, '');
-            if (url.indexOf('www.') === 0) url = 'http://' + url;
-            const target = isExternalStreamUrl(url) ? ' target="_blank"' : '';
-            return '<a href="' + escapeAttribute(url) + '"' + target + ' rel="noopener noreferrer">' + label + '</a>';
-        });
-
-        // Plain URLs (skip anything already inside a tag/anchor).
-        out = out.replace(/((?:https?:\/\/|www\.)[^\s<>"]+)(?![^<>]*>|[^<>]*<\/a>)/gi, function (match) {
-            const display = match.replace(/[.,:;!?*]+$/, '');
-            let href = display;
-            if (href.indexOf('www.') === 0) href = 'http://' + href;
+        // Match each address once, before inserting any anchors. Keep the older
+        // "[label] URL" form, but only consume a title inside an explicit link.
+        const labelPattern = /\[([^\[\]<>]+)\]/.source;
+        const destination = /(?:https?:\/\/|www\.)(?:[^\s()<>]|\([^\s()<>]*\))+/.source;
+        const title = /(?:\s+(?:&quot;(?:(?!&quot;)[\s\S])*&quot;|&#039;(?:(?!&#039;)[\s\S])*&#039;))?/.source;
+        const explicit = labelPattern + /\s*\(\s*/.source + '(' + destination + ')' + title + /\s*\)/.source;
+        const bare = '(?:' + labelPattern + '\\s*)?' + /((?:https?:\/\/|www\.)[^\s<>"]+)/.source;
+        out = out.replace(new RegExp(explicit + '|' + bare, 'gi'), function (match, label, url, looseLabel, bareUrl) {
+            let suffix = '';
+            if (bareUrl) {
+                [url, suffix] = splitUrlSuffix(bareUrl);
+                label = looseLabel || url;
+            }
+            let href = unescapeAddress(url);
+            if (/^www\./i.test(href)) href = 'http://' + href;
             const target = isExternalStreamUrl(href) ? ' target="_blank"' : '';
-            return '<a href="' + escapeAttribute(href) + '"' + target + ' rel="noopener noreferrer">' + display + '</a>';
+            return '<a href="' + escapeAttribute(href) + '"' + target + ' rel="noopener noreferrer">' + label + '</a>' + suffix;
         });
 
         // Email addresses.

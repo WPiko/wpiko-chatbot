@@ -3,7 +3,7 @@ Contributors: wpiko
 Tags: chatbot, chatgpt, openai, customer-service, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.1.7
+Stable tag: 2.1.8
 Requires PHP: 7.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -162,30 +162,18 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 
 == Changelog ==
 
-= 2.1.7 =
-* Compatibility: Tested with WordPress 7.2.
-* Fix: Streamed chatbot replies no longer log a PHP deprecation notice on PHP 8.5 and later.
-* Fix: The emoji picker in the Contact user form opens on top of the form instead of behind it, opens above the button when there is no room below, and closes with Escape or when the form closes. Picking an emoji inserts it again: when WordPress shows emojis as images, as it does in WordPress 7.2, the picker inserted nothing.
-* Fix: Opening a plugin screen from the WordPress admin menu, an "Activate Pro" button or an email link no longer adds a "Tab switching without nonce verification" warning to the Debug Log.
-* Fix: In Conversations, the AI cost Models line no longer runs out of the Details panel when a conversation used more than one model. Each model name stays on one line, and the list wraps between them.
-* Improve: The plugin's admin screens no longer use jQuery features that are deprecated ahead of jQuery 4, so WordPress 7.2's jQuery Migrate 3.6 reports no warnings for them.
-* Improve: Debug Log entries are limited to 2,000 characters, and OpenAI requests are logged as a short summary instead of the full request. The log stays small even when debug logging is left on, and existing large logs shrink automatically.
-* Improve: Quick learn adds your pages as clean Markdown, the same way as Pro's Scan Website. Tables keep their header row, so the chatbot knows which column a price or ✓ belongs to. Menus, buttons, forms and hidden text are left out, headings keep their levels, and text that a theme separates only with CSS no longer runs together ("**Lifetime** Pay once" instead of "LifetimePay once").
-* Improve: Each page in Quick learn now has a short header with its link, its section (parent pages) and a summary (the page's SEO description from WPiko SEO, Yoast SEO, Rank Math, SEOPress or All in One SEO, or its excerpt).
-* Improve: Quick learn adds short context lines such as "(Services › Delivery › Returns)" through each page. OpenAI's knowledge search returns pieces of the file, not the whole file, and one Quick learn file holds up to 10 pages; with these lines every piece says which page and section it comes from, so prices or opening hours from different pages are not mixed up. Quick learn and Scan Website files are uploaded with a fixed piece size (800 tokens, 400 overlap) that the lines are spaced for.
-* Improve: Quick learn keeps up to 30,000 characters per page (was 20,000) and cuts a longer page at a paragraph break. It now tells you which pages were cut, so you can upload the rest as a document.
-* Fix: Quick learn reads pages built with the classic editor with their paragraphs, and leaves the chatbot's own `[wpiko_chatbot]` shortcode out of the file.
-* Improve: AI Configuration, Quick learn and the scanned pages list describe the updated Pro Scan Website: pages, posts and docs are all added as clean Markdown.
-* Developer: New `wpiko_chatbot_log_message_max_length` filter to change the longest Debug Log message (at least 200 characters).
-* Developer: New `wpiko_chatbot_vector_file_attachment` filter for the request that adds an uploaded file to the knowledge base (the file ID and its privacy label cannot be changed).
-* Developer: New shared functions for knowledge files in `includes/knowledge-markdown.php` (`wpiko_chatbot_html_to_markdown()`, `wpiko_chatbot_markdown_add_context()` and others), used by Quick learn and by WPiko AI Chatbot Pro 2.1.8's Scan Website. New filters `wpiko_chatbot_knowledge_section`, `wpiko_chatbot_knowledge_summary`, `wpiko_chatbot_knowledge_context_parts` and `wpiko_chatbot_knowledge_chunking`.
+= 2.1.8 =
+* Fix: A link the chatbot writes in brackets, such as "(see https://example.com/docs/)", no longer includes the closing bracket, which led to a "Page not found". Addresses that have their own brackets, such as https://en.wikipedia.org/wiki/Chatbot_(software), keep them.
+* Fix: Markdown links with a title, such as [Pricing](https://example.com/pricing/ "Our plans"), show only the link text. Before, the title and bracket were left in the message as "Our plans").
+* Fix: The full stop, comma or other punctuation right after a web address in a reply is kept in the message, outside the link. Before, it disappeared.
+* Fix: While a reply is still appearing, links with "&" in the address (such as ?a=1&b=2) now work; the finished reply was already correct.
 
 Older releases: `changelog.txt`.
 
 == Upgrade Notice ==
 
-= 2.1.7 =
-Keeps the Debug Log small when debug logging is on.
+= 2.1.8 =
+Chatbot links in brackets or with a title now open the right page.
 
 == External Services ==
 

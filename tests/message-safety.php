@@ -145,6 +145,23 @@ $card = wpiko_chatbot_sanitize_message_html(wpiko_chatbot_pro_format_product_lin
 check_safe($card, 'product card');
 check(strpos($card, 'product-link-container') !== false && strpos($card, '<bdi>€10</bdi>') !== false, 'product card and price retained');
 $fixtures[] = array('name' => 'Product card', 'html' => $card);
+// Exercise the Pro hook through the base renderer with a single matching product.
+class WooCommerce {}
+function url_to_postid($url) { return $url === 'https://example.test/product/coffee!' ? 123 : 0; }
+function wc_get_product($id) {
+    return new class {
+        function get_image_id() { return 45; }
+        function get_short_description() { return 'Coffee beans'; }
+        function get_name() { return 'Coffee'; }
+        function get_price_html() { return '$10'; }
+    };
+}
+function wp_get_attachment_url($id) { return 'https://example.test/coffee.png'; }
+$reply = wpiko_chatbot_format_responses_reply('[Coffee](https://example.test/product/coffee! "Our beans") and (see https://example.test/docs/).');
+check(substr_count($reply, 'class="product-link-container"') === 1, 'exactly one card for the matching product');
+check(substr_count($reply, 'href="https://example.test/product/coffee!"') === 2, 'link and product card preserve the exact destination');
+check(strpos($reply, 'Our beans') === false && strpos($reply, 'https://example.test/docs/</a>).') !== false, 'product cards respect link titles and surrounding punctuation');
+
 $options['wpiko_chatbot_show_product_title'] = 0;
 $options['wpiko_chatbot_show_product_description'] = 0;
 $options['wpiko_chatbot_show_product_price'] = 0;
