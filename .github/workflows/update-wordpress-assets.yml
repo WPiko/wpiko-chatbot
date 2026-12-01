@@ -1,4 +1,6 @@
 name: Update WordPress.org artwork
+# Shown in the Actions run list, so each run says whether it published.
+run-name: ${{ inputs.publish && 'Publish artwork to WordPress.org' || 'Test run, nothing published' }}
 
 # Runs only when started by hand: Actions → Update WordPress.org artwork → Run workflow.
 # Pushes never publish artwork; the verify workflow still checks it on every push.

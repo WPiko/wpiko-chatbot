@@ -1,4 +1,6 @@
 name: Publish to WordPress.org
+# Shown in the Actions run list, so each run says whether it published.
+run-name: ${{ inputs.publish && 'Publish release to WordPress.org' || 'Test run, nothing published' }}
 
 on:
   workflow_dispatch:
