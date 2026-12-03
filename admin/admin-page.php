@@ -612,7 +612,7 @@ function wpiko_chatbot_admin_page()
     // Opening a tab only displays it, and only for admins (checked above), so it needs no nonce.
     // Links from the WordPress menu, Pro and emails open tabs without one.
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-    $wpiko_active_tab = isset($_GET['tab']) ? sanitize_text_field(wp_unslash($_GET['tab'])) : 'dashboard';
+    $wpiko_chatbot_active_tab = isset($_GET['tab']) ? sanitize_text_field(wp_unslash($_GET['tab'])) : 'dashboard';
 
     // Helper function to generate secure tab URLs
     $wpiko_get_tab_url = function ($tab) {

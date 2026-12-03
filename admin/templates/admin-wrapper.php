@@ -11,20 +11,20 @@ if (!defined('ABSPATH')) {
 }
 
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'admin/includes/plugin-navigation.php';
-$wpiko_active_tab = isset($wpiko_active_tab) ? $wpiko_active_tab : 'dashboard';
+$wpiko_chatbot_active_tab = isset($wpiko_chatbot_active_tab) ? $wpiko_chatbot_active_tab : 'dashboard';
 ?>
 
 <div class="wrap wpiko-chatbot-admin-wrap">
     <div class="wpiko-chatbot-admin-container">
         <aside class="wpiko-chatbot-nav">
-            <?php wpiko_chatbot_render_navigation($wpiko_active_tab, 'wpiko-chatbot-sidebar-menu', 'wpiko-chatbot-sidenav'); ?>
+            <?php wpiko_chatbot_render_navigation($wpiko_chatbot_active_tab, 'wpiko-chatbot-sidebar-menu', 'wpiko-chatbot-sidenav'); ?>
         </aside>
         <div class="wpiko-chatbot-content">
             <?php
-            wpiko_chatbot_render_subnavigation($wpiko_active_tab);
+            wpiko_chatbot_render_subnavigation($wpiko_chatbot_active_tab);
 
             // Load the appropriate section based on active tab
-            switch ($wpiko_active_tab) {
+            switch ($wpiko_chatbot_active_tab) {
                 case 'dashboard':
                     wpiko_chatbot_dashboard_section();
                     break;
@@ -73,11 +73,11 @@ $wpiko_active_tab = isset($wpiko_active_tab) ? $wpiko_active_tab : 'dashboard';
                 default:
                     // Let add-ons print their own tabs. The filter starts with the
                     // tab ID, and a callback returns true once it has printed the tab.
-                    $wpiko_tab_handled = apply_filters('wpiko_chatbot_admin_tab_content', $wpiko_active_tab);
+                    $wpiko_chatbot_tab_handled = apply_filters('wpiko_chatbot_admin_tab_content', $wpiko_chatbot_active_tab);
 
                     // Only true means a callback printed the tab. Anything else,
                     // including the unchanged tab ID, falls back to the Dashboard.
-                    if ($wpiko_tab_handled !== true) {
+                    if ($wpiko_chatbot_tab_handled !== true) {
                         wpiko_chatbot_dashboard_section();
                     }
                     break;

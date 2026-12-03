@@ -167,6 +167,7 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 * Fix: Markdown links with a title, such as [Pricing](https://example.com/pricing/ "Our plans"), show only the link text. Before, the title and bracket were left in the message as "Our plans").
 * Fix: The full stop, comma or other punctuation right after a web address in a reply is kept in the message, outside the link. Before, it disappeared.
 * Fix: While a reply is still appearing, links with "&" in the address (such as ?a=1&b=2) now work; the finished reply was already correct.
+* Developer: The function that prints the floating chatbot's position styles is now `wpiko_chatbot_floating_styles()` (was `wpiko_floating_chatbot_styles()`), so every function the plugin adds starts with `wpiko_chatbot_`. Code that removed it with `remove_action()` needs the new name.
 
 Older releases: `changelog.txt`.
 

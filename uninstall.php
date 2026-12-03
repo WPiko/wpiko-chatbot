@@ -67,9 +67,9 @@ function wpiko_chatbot_uninstall_site()
 }
 
 if (is_multisite()) {
-    $wpiko_site_ids = get_sites(array('fields' => 'ids', 'number' => 0));
-    foreach ($wpiko_site_ids as $wpiko_site_id) {
-        switch_to_blog($wpiko_site_id);
+    $wpiko_chatbot_site_ids = get_sites(array('fields' => 'ids', 'number' => 0));
+    foreach ($wpiko_chatbot_site_ids as $wpiko_chatbot_site_id) {
+        switch_to_blog($wpiko_chatbot_site_id);
         wpiko_chatbot_uninstall_site();
         restore_current_blog();
     }

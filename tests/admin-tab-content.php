@@ -29,7 +29,7 @@ foreach (array('ai_configuration', 'api_key', 'conversations', 'debug_log', 'err
 }
 
 function render($tab) {
-    $wpiko_active_tab = $tab;
+    $wpiko_chatbot_active_tab = $tab;
     ob_start();
     include __DIR__ . '/../admin/templates/admin-wrapper.php';
     preg_match_all('/\[[a-z_]+\]/', ob_get_clean(), $m);

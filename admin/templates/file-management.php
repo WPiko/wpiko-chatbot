@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$wpiko_has_pro_tools = has_action('wpiko_chatbot_responses_scan_website_button');
+$wpiko_chatbot_has_pro_tools = has_action('wpiko_chatbot_responses_scan_website_button');
 ?>
 
 <!-- File Management content (loaded into the shared popup shell) -->
@@ -45,7 +45,7 @@ $wpiko_has_pro_tools = has_action('wpiko_chatbot_responses_scan_website_button')
                 </button>
             </div>
             <ul id="assistant-files-list" class="wpiko-file-list"></ul>
-            <?php if ($wpiko_has_pro_tools) : ?>
+            <?php if ($wpiko_chatbot_has_pro_tools) : ?>
                 <p class="description"><?php esc_html_e('Scanned pages, posts and docs, Q&A and WooCommerce files are listed in their own tools.', 'wpiko-chatbot'); ?></p>
             <?php endif; ?>
         </div>

@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-function wpiko_floating_chatbot_styles() {
+function wpiko_chatbot_floating_styles() {
     $floating_position = get_option('wpiko_chatbot_floating_position', 'right');
     $hide_on_desktop = get_option('wpiko_chatbot_hide_on_desktop', false);
     $hide_on_tablet = get_option('wpiko_chatbot_hide_on_tablet', false);
@@ -89,7 +89,7 @@ function wpiko_floating_chatbot_styles() {
     wp_add_inline_style('wpiko-chatbot-floating-position-inline', $css_content);
 }
 
-add_action('wpiko_chatbot_enqueue_frontend_assets', 'wpiko_floating_chatbot_styles');
+add_action('wpiko_chatbot_enqueue_frontend_assets', 'wpiko_chatbot_floating_styles');
 
 function wpiko_chatbot_floating_chatbot_section() {
     $settings_saved = false;
