@@ -30,3 +30,7 @@ __pycache__/
 *.pyc
 .phpunit.cache/
 .phpunit.result.cache
+
+# Coding-standard tools (composer install) and their cache
+/vendor/
+.phpcs-cache

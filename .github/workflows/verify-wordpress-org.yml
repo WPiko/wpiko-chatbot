@@ -45,3 +45,18 @@ jobs:
           path: ${{ steps.dry_run.outputs.zip-path }}
           if-no-files-found: error
           retention-days: 7
+
+  coding-standards:
+    name: Coding standards (composer lint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # PHP and Composer come with the GitHub runner. The rules are in phpcs.xml.dist.
+      - name: Install the coding-standard tools
+        run: composer install --no-interaction --no-progress
+
+      - name: Check security, database queries, translations, prefixes and PHP compatibility
+        run: composer lint

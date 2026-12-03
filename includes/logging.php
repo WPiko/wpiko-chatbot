@@ -71,6 +71,7 @@ function wpiko_chatbot_log($message, $level = 'info') {
         }
         
         // Log the message to error_log
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only runs when WP_DEBUG is on.
         error_log($prefix . ' ' . $message);
     }
     

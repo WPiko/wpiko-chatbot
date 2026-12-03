@@ -29,6 +29,12 @@ The separate **WPiko AI Chatbot Pro** add-on extends the free plugin with live a
 - PHP 7.0 or newer.
 - Your own OpenAI API key. OpenAI API usage is billed separately by OpenAI.
 
+## Coding standards
+
+`composer lint` checks what matters for a public plugin: security (escaping, nonces, input), database queries, WordPress APIs, translations, prefixes and compatibility with every PHP version from "Requires PHP" up. Code formatting and Yoda conditions are not checked. The rules are in `phpcs.xml.dist`; GitHub runs the same check on every push and pull request.
+
+Run `composer install` once to get the tools. `composer.json`, `composer.lock`, `phpcs.xml.dist` and `vendor/` are left out of every release.
+
 ## Useful links
 
 - [WordPress.org plugin page](https://wordpress.org/plugins/wpiko-chatbot/)

@@ -330,7 +330,7 @@ function wpiko_chatbot_get_user_friendly_error_message($error_message, $context 
     }
 
     // Pass through if the error message is already one of our custom messages (exact match)
-    if (in_array($error_message, $custom_error_messages)) {
+    if (in_array($error_message, $custom_error_messages, true)) {
         return $error_message;
     }
 

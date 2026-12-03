@@ -18,6 +18,7 @@ function wpiko_chatbot_get_transcript_css() {
     // Design tokens: extract only the :root block from the shared palette.
     $tokens_path = WPIKO_CHATBOT_PLUGIN_DIR . 'admin/css/design-tokens.css';
     if (file_exists($tokens_path)) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- The plugin's own CSS file.
         $tokens_css = file_get_contents($tokens_path);
         if ($tokens_css !== false && preg_match('/:root\s*\{[^}]*\}/', $tokens_css, $matches)) {
             $css .= $matches[0] . "\n\n";
@@ -27,6 +28,7 @@ function wpiko_chatbot_get_transcript_css() {
     // Transcript styles.
     $css_path = WPIKO_CHATBOT_PLUGIN_DIR . 'admin/css/transcript-styles.css';
     if (file_exists($css_path)) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- The plugin's own CSS file.
         $transcript_css = file_get_contents($css_path);
         if ($transcript_css !== false) {
             $css .= $transcript_css;

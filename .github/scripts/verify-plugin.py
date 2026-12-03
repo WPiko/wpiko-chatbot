@@ -74,7 +74,8 @@ def verify(ref, expected_version=None):
         path = PurePosixPath(name)
         if forbidden.intersection(path.parts) or path.name in {
             ".DS_Store", ".gitignore", ".gitattributes", "README.md",
-            "CONTRIBUTING.md", ".env",
+            "CONTRIBUTING.md", ".env", "composer.json", "composer.lock",
+            "phpcs.xml.dist", ".phpcs-cache",
         } or path.name.startswith(".env.") or path.suffix in {
             ".log", ".sql", ".pem", ".key", ".zip", ".bak",
         }:

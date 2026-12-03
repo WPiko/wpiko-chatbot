@@ -275,7 +275,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
     wpiko_chatbot_log('Vector Store ID: ' . $responses_vector_store_id, 'info');
     wpiko_chatbot_log('Model: ' . $model . ' (supports file search: ' . (wpiko_chatbot_responses_model_supports_file_search($model) ? 'YES' : 'NO') . ')', 'info');
     if ($using_file_search) {
-        wpiko_chatbot_log('File search tool configuration: ' . json_encode($request_body['tools']), 'info');
+        wpiko_chatbot_log('File search tool configuration: ' . wp_json_encode($request_body['tools']), 'info');
     }
     if (!wpiko_chatbot_private_orders_retired()) {
         wpiko_chatbot_log('Request: ' . wpiko_chatbot_log_request_summary($request_body), 'info');
@@ -288,7 +288,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
 
     $response = wpiko_chatbot_api_call_with_retry('https://api.openai.com/v1/responses', array(
         'headers' => $headers,
-        'body' => json_encode($request_body),
+        'body' => wp_json_encode($request_body),
         'timeout' => 120 // Increased to 120s to accommodate High Reasoning Effort models
     ));
 
@@ -300,7 +300,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
             $request_body = wpiko_chatbot_prepare_history_recovery_request($request_body, $conversation_id);
             $response = wpiko_chatbot_api_call_with_retry('https://api.openai.com/v1/responses', array(
                 'headers' => $headers,
-                'body' => json_encode($request_body),
+                'body' => wp_json_encode($request_body),
                 'timeout' => 120
             ));
         }
@@ -349,7 +349,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
             // Use shorter timeout for fallback - don't use retry mechanism to avoid further delays
             $fallback_response = wp_remote_post('https://api.openai.com/v1/responses', array(
                 'headers' => $fallback_headers,
-                'body' => json_encode($fallback_body),
+                'body' => wp_json_encode($fallback_body),
                 'timeout' => 30 // Shorter timeout for fallback attempt
             ));
             if (!is_wp_error($fallback_response)) {
@@ -381,7 +381,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
     }
 
     if (isset($response_body['error'])) {
-        $api_error_message = is_array($response_body['error']) && isset($response_body['error']['message']) ? $response_body['error']['message'] : json_encode($response_body['error']);
+        $api_error_message = is_array($response_body['error']) && isset($response_body['error']['message']) ? $response_body['error']['message'] : wp_json_encode($response_body['error']);
         $status_code = wp_remote_retrieve_response_code($response);
         if (!wpiko_chatbot_private_orders_retired()) {
             wpiko_chatbot_log('Responses API error (' . $status_code . '): ' . $api_error_message, 'error');
@@ -415,7 +415,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
     $assistant_message = wpiko_chatbot_extract_responses_output_text($response_body);
     if ($assistant_message === null || $assistant_message === '') {
         if (!wpiko_chatbot_private_orders_retired()) {
-            wpiko_chatbot_log('Unable to extract text from Responses API payload: ' . json_encode($response_body), 'error');
+            wpiko_chatbot_log('Unable to extract text from Responses API payload: ' . wp_json_encode($response_body), 'error');
         }
         $user_friendly_error = wpiko_chatbot_get_user_friendly_error_message('Invalid response format', 'responses');
         wpiko_chatbot_save_message($user_id, $conversation_id, 'error', $user_friendly_error, $user_email);
@@ -425,7 +425,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
     // Ensure we have a string, not an array
     if (is_array($assistant_message)) {
         if (!wpiko_chatbot_private_orders_retired()) {
-            wpiko_chatbot_log('Assistant message is an array, attempting to extract text: ' . json_encode($assistant_message), 'warning');
+            wpiko_chatbot_log('Assistant message is an array, attempting to extract text: ' . wp_json_encode($assistant_message), 'warning');
         }
 
         // Try to extract text from common array structures
@@ -444,11 +444,11 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
                 $assistant_message = $first_element['content'];
             } else {
                 // Convert first element to string
-                $assistant_message = is_array($first_element) ? json_encode($first_element) : (string) $first_element;
+                $assistant_message = is_array($first_element) ? wp_json_encode($first_element) : (string) $first_element;
             }
         } else {
             // Last resort: convert array to JSON string
-            $assistant_message = json_encode($assistant_message);
+            $assistant_message = wp_json_encode($assistant_message);
         }
     }
 
@@ -459,7 +459,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
         if (!wpiko_chatbot_private_orders_retired()) {
             wpiko_chatbot_log('Converting assistant message to string from type: ' . $message_type . ' - Value: ' . $message_value, 'warning');
         }
-        $assistant_message = is_array($assistant_message) ? json_encode($assistant_message) : (string) $assistant_message;
+        $assistant_message = is_array($assistant_message) ? wp_json_encode($assistant_message) : (string) $assistant_message;
     }
 
     // Process the message similar to Assistant API
@@ -478,7 +478,7 @@ function wpiko_chatbot_responses_api_call($message, $conversation_id = null, $us
         if (!wpiko_chatbot_private_orders_retired()) {
             wpiko_chatbot_log('Assistant message is not a string after processing: ' . $message_type . ' - Value: ' . $message_value, 'warning');
         }
-        $assistant_message = is_array($assistant_message) ? json_encode($assistant_message) : (string) $assistant_message;
+        $assistant_message = is_array($assistant_message) ? wp_json_encode($assistant_message) : (string) $assistant_message;
     }
 
     // Save assistant message to database
@@ -1472,7 +1472,7 @@ function wpiko_chatbot_get_responses_vector_store_id($create_if_missing = true)
     $store_name = 'WPiko Responses KB - ' . $site_name;
     $resp = wp_remote_post('https://api.openai.com/v1/vector_stores', array(
         'headers' => $headers,
-        'body' => json_encode(array('name' => $store_name)),
+        'body' => wp_json_encode(array('name' => $store_name)),
         'timeout' => 30
     ));
 
@@ -1532,6 +1532,7 @@ function wpiko_chatbot_upload_file_to_responses($file)
     $body .= '--' . $boundary . "\r\n";
     $body .= 'Content-Disposition: form-data; name="file"; filename="' . $file_name . '"' . "\r\n";
     $body .= 'Content-Type: ' . $file['type'] . "\r\n\r\n";
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads the uploaded file from this server to send it to OpenAI.
     $body .= file_get_contents($file_path) . "\r\n";
     $body .= '--' . $boundary . '--';
 

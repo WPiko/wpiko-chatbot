@@ -37,6 +37,7 @@ function wpiko_chatbot_dashboard_section() {
         ));
 
         // Keep dashboard alerts operational and lightweight by using local data only.
+        // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Log times are saved in site time (current_time('mysql')), so this compares site time with site time.
         $attention_since = gmdate('Y-m-d H:i:s', current_time('timestamp') - DAY_IN_SECONDS);
         $recent_error_count = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM `{$wpdb->prefix}wpiko_chatbot_conversations` WHERE role = 'error' AND timestamp >= %s",
@@ -185,6 +186,7 @@ function wpiko_chatbot_dashboard_section() {
                 /* translators: 1: latest error message, 2: relative time */
                 __('Latest: %1$s — %2$s ago.', 'wpiko-chatbot'),
                 wp_trim_words($latest_error->message, 12, '…'),
+                // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- The log time is in site time, so "now" must be too.
                 human_time_diff(strtotime($latest_error->timestamp), current_time('timestamp'))
             );
         }

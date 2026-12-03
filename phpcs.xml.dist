@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<ruleset name="WPiko AI Chatbot">
+	<description>What matters for a public plugin: security, database queries, WordPress APIs, translations, prefixes and PHP compatibility. Code formatting and Yoda conditions are not checked.</description>
+
+	<file>.</file>
+
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<exclude-pattern>/.github/*</exclude-pattern>
+	<exclude-pattern>/wordpress-org-assets/*</exclude-pattern>
+	<exclude-pattern>/js/vendor/*</exclude-pattern>
+	<exclude-pattern>*.js</exclude-pattern>
+	<exclude-pattern>*.css</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="cache" value=".phpcs-cache"/>
+	<arg name="parallel" value="8"/>
+	<arg value="ps"/>
+
+	<!-- Keep in step with "Requires at least" and "Requires PHP" in the plugin header. -->
+	<config name="minimum_wp_version" value="6.0"/>
+	<config name="testVersion" value="7.0-"/>
+
+	<!-- Security: escaping output, nonces, sanitizing and validating input. -->
+	<rule ref="WordPress.Security"/>
+
+	<!-- Database: queries must be prepared, and must not use restricted functions or classes.
+	     The plugin keeps conversations, usage and other data in its own tables, so direct
+	     queries (and their caching and schema-change notes) and the meta query speed hints are expected. -->
+	<rule ref="WordPress.DB">
+		<exclude name="WordPress.DB.DirectDatabaseQuery"/>
+		<exclude name="WordPress.DB.SlowDBQuery"/>
+	</rule>
+
+	<!-- WordPress APIs: translations, deprecated and discouraged functions, capabilities, enqueuing. -->
+	<rule ref="WordPress.WP"/>
+	<rule ref="WordPress.DateTime"/>
+	<rule ref="WordPress.CodeAnalysis"/>
+
+	<!-- Risky PHP: debug functions, error silencing, obfuscation, eval. Yoda conditions are a style choice. -->
+	<rule ref="WordPress.PHP">
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<!-- Deprecated in WordPressCS 3.3; PHPCompatibility below covers it. -->
+		<exclude name="WordPress.PHP.POSIXFunctions"/>
+	</rule>
+	<rule ref="Squiz.PHP.Eval"/>
+	<rule ref="Generic.PHP.BacktickOperator"/>
+	<rule ref="Generic.PHP.DisallowShortOpenTag"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wpiko-chatbot"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Everything the plugin adds to the global scope starts with one of these. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="wpiko_chatbot"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- PHP versions from "Requires PHP" up. -->
+	<rule ref="PHPCompatibilityWP"/>
+</ruleset>

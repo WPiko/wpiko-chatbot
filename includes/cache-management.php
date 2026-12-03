@@ -330,6 +330,7 @@ class WPiko_Chatbot_Cache_Manager
         // LiteSpeed Cache - Use modern action hook API 
         if (defined('LSCWP_V')) {
             // Modern LiteSpeed Cache API using action hooks
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's hook, fired to clear its cache.
             do_action('litespeed_purge_all');
             $cleared_plugins[] = 'LiteSpeed Cache';
         }
@@ -358,6 +359,7 @@ class WPiko_Chatbot_Cache_Manager
         // Breeze
         if (defined('BREEZE_PLUGIN_DIR') || class_exists('Breeze_Admin')) {
             // Use WordPress action hook (modern approach)
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's hook, fired to clear its cache.
             do_action('breeze_clear_all_cache');
             $cleared_plugins[] = 'Breeze';
         }
@@ -388,6 +390,7 @@ class WPiko_Chatbot_Cache_Manager
 
         // Hummingbird
         if (class_exists('Hummingbird\\WP_Hummingbird')) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's hook, fired to clear its cache.
             do_action('wphb_clear_page_cache');
             $cleared_plugins[] = 'Hummingbird';
         }
@@ -447,6 +450,7 @@ class WPiko_Chatbot_Cache_Manager
 
         // LiteSpeed Cache - Use modern action hook API for URL purging
         if (defined('LSCWP_V')) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's hook, fired to clear its cache.
             do_action('litespeed_purge_url', $url);
         }
     }

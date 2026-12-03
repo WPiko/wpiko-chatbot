@@ -9,3 +9,9 @@
 /docs export-ignore
 /tests export-ignore
 .DS_Store export-ignore
+
+# Coding-standard tools: never part of the plugin.
+/composer.json export-ignore
+/composer.lock export-ignore
+/phpcs.xml.dist export-ignore
+/vendor export-ignore

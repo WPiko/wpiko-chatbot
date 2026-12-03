@@ -297,8 +297,8 @@ function wpiko_chatbot_format_web_links($text, $use_wp_functions) {
 function wpiko_chatbot_process_links($text, $use_wp_functions = true) {
     // Ensure $text is a string before processing
     if (!is_string($text)) {
-        wpiko_chatbot_log('wpiko_chatbot_process_links received non-string input: ' . gettype($text) . ' - ' . json_encode($text), 'warning');
-        $text = is_array($text) ? json_encode($text) : (string) $text;
+        wpiko_chatbot_log('wpiko_chatbot_process_links received non-string input: ' . gettype($text) . ' - ' . wp_json_encode($text), 'warning');
+        $text = is_array($text) ? wp_json_encode($text) : (string) $text;
     }
     
     // Protect structured markers before URLs too, so prefill URLs are not

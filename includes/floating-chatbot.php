@@ -58,11 +58,11 @@ function wpiko_chatbot_floating_should_display()
     }
 
     // Exclusion checks
-    if (in_array('home', $body_class) && $exclude_home) {
+    if (in_array('home', $body_class, true) && $exclude_home) {
         $show_chatbot = false;
-    } elseif (in_array('blog', $body_class) && $exclude_blog) {
+    } elseif (in_array('blog', $body_class, true) && $exclude_blog) {
         $show_chatbot = false;
-    } elseif (in_array('post-template-default', $body_class) && $exclude_articles) {
+    } elseif (in_array('post-template-default', $body_class, true) && $exclude_articles) {
         $show_chatbot = false;
     } elseif (function_exists('is_cart') && is_cart() && $exclude_cart) {
         $show_chatbot = false;

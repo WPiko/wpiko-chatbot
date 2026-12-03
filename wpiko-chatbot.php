@@ -253,12 +253,14 @@ function wpiko_chatbot_send_stream_headers()
         header('Connection: keep-alive');
     }
 
+    // phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky -- Streamed replies need compression and output buffering off. Some hosts block ini_set(), so failures are silenced.
     @ini_set('zlib.output_compression', '0');
     @ini_set('implicit_flush', '1');
 
     while (ob_get_level() > 0) {
         @ob_end_flush();
     }
+    // phpcs:enable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.Risky
 
     ob_implicit_flush(true);
 }
@@ -417,7 +419,7 @@ function wpiko_chatbot_ajax_handler()
     } else {
         // Debug logging
         if (!wpiko_chatbot_private_orders_retired()) {
-            wpiko_chatbot_log('Responses API result: ' . json_encode($result), 'info');
+            wpiko_chatbot_log('Responses API result: ' . wp_json_encode($result), 'info');
         }
 
         $response_data = wpiko_chatbot_prepare_frontend_response_data($result);
@@ -529,6 +531,7 @@ function wpiko_chatbot_encrypt_api_key($api_key)
     $iv = openssl_random_pseudo_bytes(openssl_cipher_iv_length('AES-256-CBC'));
     $encrypted = openssl_encrypt($api_key, 'AES-256-CBC', $encryption_key, 0, $iv);
 
+    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Saves the encrypted API key as text.
     return base64_encode($encrypted . '::' . $iv);
 }
 
@@ -539,6 +542,7 @@ function wpiko_chatbot_decrypt_api_key($encrypted_api_key)
         return '';
 
     $encryption_key = wp_salt('auth');
+    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Reads the encrypted API key.
     list($encrypted_data, $iv) = explode('::', base64_decode($encrypted_api_key), 2);
 
     return openssl_decrypt($encrypted_data, 'AES-256-CBC', $encryption_key, 0, $iv);

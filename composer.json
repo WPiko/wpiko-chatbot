@@ -1,0 +1,26 @@
+{
+	"name": "wpiko/wpiko-chatbot",
+	"description": "Developer tools for WPiko AI Chatbot. Not part of the plugin: composer.json, composer.lock and vendor/ are left out of releases.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require-dev": {
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"wp-coding-standards/wpcs": "^3.1"
+	},
+	"config": {
+		"platform": {
+			"php": "7.4"
+		},
+		"sort-packages": true,
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
+	},
+	"scripts": {
+		"lint": "phpcs"
+	},
+	"scripts-descriptions": {
+		"lint": "Check security, database queries, WordPress APIs, translations, prefixes and PHP compatibility (phpcs.xml.dist)."
+	}
+}
