@@ -18,7 +18,7 @@ function wpiko_chatbot_render_navigation_icon($icon) {
     $paths = array(
         'dashicons-dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
         'dashicons-flag' => '<path d="M5 21V3c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
-        'dashicons-admin-network' => '<circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-3-3 3-3m-6 0 3-3"/>',
+        'dashicons-admin-network' => '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>',
         'dashicons-admin-generic' => '<path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>',
         'dashicons-admin-settings' => '<rect x="3" y="3" width="18" height="14" rx="3"/><path d="m8 17-3 4v-5M7 8h10M7 12h6"/>',
         'dashicons-format-status' => '<path d="M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 0 1 5-12"/><path d="m17 2 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>',
