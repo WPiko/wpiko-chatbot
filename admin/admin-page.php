@@ -371,6 +371,19 @@ function wpiko_chatbot_get_admin_menu_shortcuts()
     );
 }
 
+/**
+ * The admin menu icon: assets/images/menu-icon.svg, base64-encoded as WordPress expects.
+ *
+ * WordPress recolours it to the admin colour scheme by replacing every fill
+ * colour, so the file is drawn with filled shapes only (no strokes).
+ *
+ * @return string
+ */
+function wpiko_chatbot_menu_icon()
+{
+    return 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2E3YWFhZCIgZD0iTTcsMiBMMTcsMiBRMTkuMDcsMiAyMC41NCwzLjQ2IFEyMiw0LjkzIDIyLDcgTDIyLDE2IFEyMiwxOC4wNyAyMC41NCwxOS41NCBRMTkuMDcsMjEgMTcsMjEgTDE1LjQxLDIxIEwxMi43MSwyMy43MSBRMTIuNDEsMjQgMTIsMjQgUTExLjU5LDI0IDExLjI5LDIzLjcxIEw4LjU5LDIxIEw3LDIxIFE0LjkzLDIxIDMuNDYsMTkuNTQgUTIsMTguMDcgMiwxNiBMMiw3IFEyLDQuOTMgMy40NiwzLjQ2IFE0LjkzLDIgNywyIFogTTcsNCBRNCw0IDQsNyBMNCwxNiBRNCwxOSA3LDE5IEw5LDE5IFE5LjQxLDE5IDkuNzEsMTkuMjkgTDEyLDIxLjU5IEwxNC4yOSwxOS4yOSBRMTQuNTksMTkgMTUsMTkgTDE3LDE5IFEyMCwxOSAyMCwxNiBMMjAsNyBRMjAsNCAxNyw0IFogTTEzLDEwIEwxMywxNiBRMTMsMTYuNDEgMTIuNzEsMTYuNzEgUTEyLjQxLDE3IDEyLDE3IFExMS41OSwxNyAxMS4yOSwxNi43MSBRMTEsMTYuNDEgMTEsMTYgTDExLDEwIFExMSw5LjU5IDExLjI5LDkuMjkgUTExLjU5LDkgMTIsOSBRMTIuNDEsOSAxMi43MSw5LjI5IFExMyw5LjU5IDEzLDEwIFogTTksOCBMOSwxMyBROSwxMy40MSA4LjcxLDEzLjcxIFE4LjQxLDE0IDgsMTQgUTcuNTksMTQgNy4yOSwxMy43MSBRNywxMy40MSA3LDEzIEw3LDggUTcsNy41OSA3LjI5LDcuMjkgUTcuNTksNyA4LDcgUTguNDEsNyA4LjcxLDcuMjkgUTksNy41OSA5LDggWiBNMTcsOCBMMTcsMTMgUTE3LDEzLjQxIDE2LjcxLDEzLjcxIFExNi40MSwxNCAxNiwxNCBRMTUuNTksMTQgMTUuMjksMTMuNzEgUTE1LDEzLjQxIDE1LDEzIEwxNSw4IFExNSw3LjU5IDE1LjI5LDcuMjkgUTE1LjU5LDcgMTYsNyBRMTYuNDEsNyAxNi43MSw3LjI5IFExNyw3LjU5IDE3LDggWiIvPjwvc3ZnPgo=';
+}
+
 // Add Admin Menu
 function wpiko_chatbot_admin_menu()
 {
@@ -380,7 +393,7 @@ function wpiko_chatbot_admin_menu()
         'manage_options',
         'ai-chatbot',
         'wpiko_chatbot_admin_page',
-        'dashicons-format-chat',
+        wpiko_chatbot_menu_icon(),
         20
     );
 
