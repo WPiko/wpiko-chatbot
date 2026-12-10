@@ -46,7 +46,7 @@ https://www.youtube.com/watch?v=68E5sxxMli0
 ### 🚀 WPiko AI Chatbot Pro adds
 
 - Live chat: take over any conversation from the AI and reply to visitors yourself (Admin Takeover)
-- Mobile app (PWA) with push notifications to reply from your phone
+- Mobile app (PWA) with push notifications to reply from your phone. It installs from your website, so there's no app store to search
 - Website scan with no page limit: your pages, posts and documentation plugin articles added as clean Markdown with their exact wording. Scan many at once, rescan what changed, and optionally keep everything updated automatically
 - Q&A Builder to control exact answers (up to 50 Q&A pairs)
 - WooCommerce integration: product cards, product recommendations and order questions
