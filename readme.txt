@@ -16,7 +16,7 @@ WPiko AI Chatbot adds an AI assistant to your WordPress site that answers visito
 
 A 3-step setup wizard connects your OpenAI account, teaches the chatbot about your business from your own pages, and lets you test it before it goes live.
 
-https://www.youtube.com/watch?v=68E5sxxMli0
+https://www.youtube.com/watch?v=3qUVZZP9JGA
 
 ### 💬 What you can do
 
