@@ -27,6 +27,24 @@
             setOpen(false);
         }
     });
+
+    // When other plugins add more to the WordPress toolbar than fits on a phone,
+    // its user icon drops onto the menu button. Move the button next to it then.
+    var userIcon = document.getElementById('wp-admin-bar-my-account');
+    if (userIcon) {
+        var avoidUserIcon = function () {
+            header.classList.remove('has-user-icon-below');
+            var icon = userIcon.getBoundingClientRect();
+            var button = toggle.getBoundingClientRect();
+            header.classList.toggle('has-user-icon-below', icon.width > 0 && button.width > 0
+                && icon.left < button.right && icon.right > button.left
+                && icon.top < button.bottom && icon.bottom > button.top);
+        };
+        avoidUserIcon();
+        window.addEventListener('load', avoidUserIcon);
+        window.addEventListener('resize', avoidUserIcon);
+    }
+
     if (window.matchMedia) {
         var sizeSidebar = function () {
             var menu = document.getElementById('wpiko-chatbot-sidebar-menu');

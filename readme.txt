@@ -168,6 +168,7 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 * Fix: Links to your own pages that the chatbot writes without the domain, such as `[Support](/support/)`, are now clickable. Before, visitors saw the brackets and the address as plain text.
 * Fix: Email and phone links in replies, such as `[Email us](mailto:hello@example.com)` and `[Call us](tel:+15550100)`, now show only the link text and open the visitor's email or phone app. Before, visitors saw the brackets and the address.
 * Fix: Opening the contact form (WPiko AI Chatbot Pro) before a chat has started now hides the pre-made questions, so the form gets the full chat area. Before, they stayed below it, cut off. They come back when the visitor cancels the form.
+* Fix: On phones, the plugin's menu button in the admin stays usable when other plugins fill the WordPress toolbar. Before, the toolbar's user icon could drop on top of it, so tapping the menu opened your profile.
 * Update: Verified OpenAI API pricing on December 25, 2026.
 
 Older releases: `changelog.txt`.

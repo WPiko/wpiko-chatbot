@@ -171,6 +171,11 @@ a.wpiko-chatbot-header-pro-badge:focus-visible {
         border-radius: var(--wpiko-ui-radius-sm);
     }
 
+    /* The WordPress user icon (52px) dropped out of a full toolbar: see plugin-header.js. */
+    .wpiko-chatbot-plugin-header.has-user-icon-below .wpiko-chatbot-header-toggle {
+        margin-right: 48px;
+    }
+
     .wpiko-chatbot-header-toggle:hover,
     .wpiko-chatbot-header-toggle[aria-expanded="true"] {
         background: var(--wpiko-header-sunken);
@@ -250,5 +255,12 @@ a.wpiko-chatbot-header-pro-badge:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .wpiko-chatbot-header-burger span {
         transition: none;
+    }
+}
+
+/* No room for the badge next to both the menu button and the user icon. */
+@media screen and (max-width: 374px) {
+    .wpiko-chatbot-plugin-header.has-user-icon-below .wpiko-chatbot-header-pro-badge {
+        display: none;
     }
 }
