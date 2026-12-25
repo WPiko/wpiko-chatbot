@@ -169,6 +169,15 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 * Fix: Email and phone links in replies, such as `[Email us](mailto:hello@example.com)` and `[Call us](tel:+15550100)`, now show only the link text and open the visitor's email or phone app. Before, visitors saw the brackets and the address.
 * Fix: Opening the contact form (WPiko AI Chatbot Pro) before a chat has started now hides the pre-made questions, so the form gets the full chat area. Before, they stayed below it, cut off. They come back when the visitor cancels the form.
 * Fix: On phones, the plugin's menu button in the admin stays usable when other plugins fill the WordPress toolbar. Before, the toolbar's user icon could drop on top of it, so tapping the menu opened your profile.
+* Fix: A reply is no longer lost when the visitor opens another page, or their connection drops, while the chatbot is answering. The reply is finished, saved under Conversations and shown on the next page. Before, the chat showed "network error" and the reply was gone.
+* Fix: Message limits now count each visitor separately on sites behind Cloudflare or a proxy on the server's own network. Before, visitors could share one limit, so some were told too early that they had reached the maximum number of messages.
+* Improve: The visitor's location is now looked up once per conversation, after the reply, so it no longer delays the chat. Before, it was looked up for every message and every reply.
+* Improve: Visitor locations now come from FreeIPAPI, a service in Germany, over an encrypted connection. It replaces ip-api.com, whose free service is not for business websites.
+* Improve: The visitor's city and country are now shown in the conversation details in the free version too. Before, this needed WPiko AI Chatbot Pro.
+* Feature: Conversations has a Visitor location setting to turn the lookup off.
+* Improve: Conversations load faster on sites with many messages, and the plugin no longer checks its database table on every page load.
+* Fix: Opening a conversation from a user who has since been deleted no longer causes a PHP warning.
+* Security: Updated DOMPurify, which cleans the chatbot's messages in the browser, to 3.5.2.
 * Improve: The Dashboard has a new "Conversations, last 7 days" card that shows whether there are more or fewer than a week earlier. It replaces "Total messages", which is now under "Total conversations".
 * Improve: The Dashboard cards for total, last 7 days and today's conversations now open the Conversations page, filtered to the same days.
 * Improve: The Dashboard cards fit every screen without gaps: two per row on phones, and all five in one row on laptops.
@@ -180,7 +189,7 @@ Older releases: `changelog.txt`.
 == Upgrade Notice ==
 
 = 2.1.9 =
-Adds GPT-6.3 Astra, OpenAI's new flagship model, and fixes links to your own pages, email addresses and phone numbers in replies.
+Adds GPT-6.3 Astra, keeps replies when a visitor changes page, and replaces the visitor location service (see External Services). Fixes links to your own pages, emails and phone numbers.
 
 == External Services ==
 
@@ -204,11 +213,11 @@ This plugin relies on third-party external services to provide its functionality
 * **Terms of Service**: https://wpiko.com/terms-and-conditions/
 * **Privacy Policy**: https://wpiko.com/privacy-policy/
 
-**IP-API.com Location Service**
-* **What it is**: A geolocation service that provides location information based on IP addresses.
-* **What it's used for**: To determine the approximate geographical location of website visitors for analytics and conversation tracking purposes (available in Pro version).
+**FreeIPAPI (freeipapi.com)**
+* **What it is**: A service in Germany that returns the approximate location of an IP address.
+* **What it's used for**: Showing the visitor's city and country in the conversation details and in Recent activity on the Dashboard and, with Pro, in Analytics. You can turn it off under Monitor → Conversations → Visitor location.
 * **What data is sent**: The visitor's IP address only.
-* **When data is sent**: When a user starts a conversation with the chatbot (only if analytics features are enabled).
-* **Service provider**: IP-API.com
-* **Terms of Service**: https://ip-api.com/docs/legal
-* **Privacy Policy**: https://ip-api.com/docs/legal
+* **When data is sent**: Once per conversation, after the chatbot has answered the visitor's message. Nothing is sent when Visitor location is off.
+* **Service provider**: FreeIPAPI
+* **Terms of Service**: https://freeipapi.com/terms
+* **Privacy Policy**: https://freeipapi.com/privacy

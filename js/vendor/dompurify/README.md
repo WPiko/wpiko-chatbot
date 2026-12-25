@@ -1,4 +1,4 @@
-DOMPurify 3.4.16, vendored from https://github.com/cure53/DOMPurify/tree/3.4.16.
+DOMPurify 3.5.2, vendored from https://github.com/cure53/DOMPurify/tree/3.5.2.
 
 `purify.min.js` is the upstream distribution with one change: the last line,
 `//# sourceMappingURL=purify.min.js.map`, is removed because the source map is

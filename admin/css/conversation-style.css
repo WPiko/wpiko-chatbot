@@ -163,8 +163,9 @@
     align-items: stretch;
 }
 
-/* Shared Settings Card (Auto Delete + Download Emails) */
+/* Shared Settings Card (Auto Delete, Visitor Location, Download Emails) */
 .auto-delete-section,
+.visitor-location-section,
 .download-emails-section {
     position: relative;
     flex: 1;
@@ -1052,22 +1053,8 @@
     word-break: break-word;
 }
 
-.user-country.locked {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: var(--wpiko-ui-muted);
-    cursor: help;
-}
-
-.user-country.locked .premium-feature-badge,
 .contact-user-locked .premium-feature-badge {
     flex-shrink: 0;
-}
-
-.user-country.locked:hover {
-    color: var(--wpiko-ui-text-secondary);
 }
 
 /* Additional Info Section */

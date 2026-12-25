@@ -1038,10 +1038,8 @@ function wpiko_chatbot_send_openai_stream_request($headers, $request_body, $call
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
     curl_setopt($ch, CURLOPT_HEADER, false);
     curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($curl, $chunk) use (&$stream_state, $callbacks) {
-        if (connection_aborted()) {
-            return 0;
-        }
-
+        // Keep going when the visitor's connection is lost: the reply is saved, and
+        // the chat asks for it on the next page (includes/reply-recovery.php).
         if (strlen($stream_state['raw_body']) < 30000) {
             $stream_state['raw_body'] .= $chunk;
         }

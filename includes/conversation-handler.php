@@ -32,7 +32,9 @@ function wpiko_chatbot_create_table()
         region VARCHAR(100),
         device_type VARCHAR(20),
         openai_response_id VARCHAR(255) DEFAULT NULL,
-        PRIMARY KEY (id)
+        PRIMARY KEY  (id),
+        KEY session_id (session_id(191)),
+        KEY timestamp (timestamp)
     ) $charset_collate;";
 
     require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
@@ -102,7 +104,15 @@ function wpiko_chatbot_save_message($user_id, $thread_id, $role, $message, $user
 {
     global $wpdb;
     $table_name = $wpdb->prefix . 'wpiko_chatbot_conversations';
-    $location = wpiko_chatbot_get_user_location();
+    $location = array('country' => null, 'city' => null, 'region' => null);
+    if (wpiko_chatbot_visitor_location_enabled()) {
+        $saved_location = wpiko_chatbot_get_conversation_location($thread_id);
+        if ($saved_location !== null) {
+            $location = $saved_location;
+        } else {
+            wpiko_chatbot_queue_location_lookup($thread_id);
+        }
+    }
     $device_type = wpiko_chatbot_get_device_type();
     $user_name = '';
 
@@ -671,7 +681,7 @@ function wpiko_chatbot_fetch_conversation()
         if ($first_message->user_id != 0) {
             // User is logged in - use account details
             $user_data = get_userdata($first_message->user_id);
-            $user_display = $user_data ? $user_data->display_name : $user_data->user_login;
+            $user_display = $user_data ? ($user_data->display_name ?: $user_data->user_login) : __('Unknown user', 'wpiko-chatbot');
         } else {
             // Guest user - use the name they gave, otherwise 'Guest'
             $user_display = $contact['name'] ?: 'Guest';
@@ -741,28 +751,6 @@ function wpiko_chatbot_delete_conversation()
     } else {
         wp_send_json_error('Failed to delete conversation');
     }
-}
-
-function wpiko_chatbot_get_user_location()
-{
-    $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
-    $response = wp_remote_get("http://ip-api.com/json/{$ip}");
-
-    if (!is_wp_error($response)) {
-        $data = json_decode(wp_remote_retrieve_body($response), true);
-        if ($data && $data['status'] === 'success') {
-            return array(
-                'country' => $data['country'],
-                'city' => $data['city'],
-                'region' => $data['regionName']
-            );
-        }
-    }
-    return array(
-        'country' => null,
-        'city' => null,
-        'region' => null
-    );
 }
 
 function wpiko_chatbot_get_device_type()

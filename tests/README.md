@@ -13,8 +13,9 @@ python3 tests/serve-message-safety.py
 For the second command, open the printed loopback URL in a browser. The browser
 checks use the actual frontend scripts, DOMPurify, Pro contact form script and
 WordPress jQuery. They exercise restored history, streamed and non-streamed
-completion, PHP-generated HTML inserted through jQuery, malicious URLs/markup,
-contact prefill, old contact buttons and a missing sanitizer dependency.
+completion, a reply fetched after a lost connection, PHP-generated HTML inserted
+through jQuery, malicious URLs/markup, contact prefill, old contact buttons and a
+missing sanitizer dependency.
 
 Use the separate loopback test origin. Do not run the HTML fixture inside a real
 site session: the fixture clears its own sessionStorage and mocks chat requests.
@@ -111,6 +112,20 @@ normal and one streaming request that continue from a response ID OpenAI does
 not have, expects both answers to use the earlier messages, and removes its test
 conversations. It refuses to run for non-admins and on hosts other than
 `.local`, `.test` or `.localhost`.
+
+
+## Visitor IP, location and saved replies
+
+Run `php tests/visitor-ip-location.php` from the plugin directory. It checks which
+address is used for direct visitors, behind Cloudflare (`wpiko_chatbot_cloudflare_ranges()`)
+and behind a proxy on the server's own network, that headers sent by anyone else are
+ignored, and how the FreeIPAPI answer is read. No WordPress or network needed.
+Before a release, compare the ranges with https://www.cloudflare.com/ips/.
+
+`tests/reply-recovery-live.php` (as an admin on the local site) checks which saved
+reply the chat gets after a page change or a lost connection, the database indexes,
+and that a conversation's location is looked up only once. It removes its test
+conversation and sends no OpenAI requests. `?lookup=1` adds one real FreeIPAPI request.
 
 
 ## Topic focus

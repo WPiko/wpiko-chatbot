@@ -213,7 +213,12 @@ function wpiko_chatbot_conversations_section() {
                         <!-- Avatar will be updated via JavaScript -->
                     </div>
                         <h3 class="user-name"></h3>
-                        <?php do_action('wpiko_chatbot_conversation_user_location'); ?>
+                        <div class="user-country" hidden></div>
+                        <?php
+                        // Location is in the free plugin since 2.1.9. Pro's own line, or its PRO label, is not needed.
+                        remove_action('wpiko_chatbot_conversation_user_location', 'wpiko_chatbot_pro_add_user_location');
+                        do_action('wpiko_chatbot_conversation_user_location');
+                        ?>
                         <div class="user-email"></div>
                     </div>
 
@@ -302,6 +307,7 @@ function wpiko_chatbot_conversations_section() {
         <!-- Settings Container -->
         <div class="settings-container">
             <?php do_action('wpiko_chatbot_conversation_auto_delete_settings'); ?>
+            <?php wpiko_chatbot_visitor_location_settings(); ?>
 
             <!-- Download Emails Section -->
             <?php

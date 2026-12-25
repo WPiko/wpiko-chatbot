@@ -181,15 +181,9 @@ jQuery(document).ready(function($) {
                     // Update user name - use the computed user_name which already handles email capture logic
                     $('.user-info-section .user-name').text(response.data.user_name || 'Guest');
                     
-                    // Format location display
-                    if (!$('.user-country').hasClass('locked')) {
-                        let location = [];
-                        if (response.data.city) location.push(response.data.city);
-                        if (response.data.country) location.push(response.data.country);
-                        
-                        let locationText = location.length > 0 ? location.join(', ') : 'Unknown Location';
-                        $('.user-info-section .user-country').text(locationText);
-                    }
+                    // "City, Country", left out when the location is not known
+                    const locationText = [response.data.city, response.data.country].filter(Boolean).join(', ');
+                    $('.user-info-section .user-country').text(locationText).prop('hidden', !locationText);
                     $('.user-info-section .user-email').text(response.data.user_email || 'No Email');
 
                     // Update contact button state and email

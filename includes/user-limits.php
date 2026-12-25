@@ -119,11 +119,98 @@ function wpiko_chatbot_user_limits_get_message()
 }
 
 /**
+ * Cloudflare's addresses, from https://www.cloudflare.com/ips/ (last changed September 2023).
+ *
+ * @return string[]
+ */
+function wpiko_chatbot_cloudflare_ranges()
+{
+    return array(
+        '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+        '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+        '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+        '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+        '2a06:98c0::/29', '2c0f:f248::/32',
+    );
+}
+
+/**
+ * Whether an IP address is in one of the ranges.
+ *
+ * @param string   $ip     Valid IPv4 or IPv6 address.
+ * @param string[] $ranges Ranges in CIDR notation.
+ * @return bool
+ */
+function wpiko_chatbot_ip_in_ranges($ip, $ranges)
+{
+    $address = inet_pton($ip);
+    foreach ($ranges as $range) {
+        list($network, $bits) = explode('/', $range);
+        $network = inet_pton($network);
+        if (strlen($network) !== strlen($address)) {
+            continue; // One is IPv4, the other IPv6.
+        }
+        $bytes = (int) floor($bits / 8);
+        if (substr($address, 0, $bytes) !== substr($network, 0, $bytes)) {
+            continue;
+        }
+        $rest = $bits % 8;
+        if ($rest === 0 || (ord($address[$bytes]) >> (8 - $rest)) === (ord($network[$bytes]) >> (8 - $rest))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Visitor's address when the connection comes from a proxy that can be trusted.
+ *
+ * Anyone can send these headers, so they only count when the connection itself
+ * comes from the server's own network (a proxy in front of WordPress) or from
+ * Cloudflare. In X-Forwarded-For, each proxy adds the address it saw at the
+ * end, so the last public one is used; what a visitor sends comes before it.
+ *
+ * @param string $ip Valid REMOTE_ADDR.
+ * @return string
+ */
+function wpiko_chatbot_resolve_proxied_ip($ip)
+{
+    $internal = array('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '::1/128', 'fc00::/7', 'fe80::/10');
+
+    // IPv4 addresses written as IPv6 (::ffff:192.0.2.1).
+    $seen = preg_replace('/^::ffff:(?=\d+\.)/i', '', $ip);
+
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) && wpiko_chatbot_ip_in_ranges($seen, $internal)) {
+        $forwarded = array_reverse(explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']))));
+        foreach ($forwarded as $candidate) {
+            // Some proxies add the port: 192.0.2.1:5678.
+            $candidate = preg_replace('/^(\d+\.\d+\.\d+\.\d+):\d+$/', '$1', trim($candidate));
+            if (!filter_var($candidate, FILTER_VALIDATE_IP)) {
+                break;
+            }
+            if (!wpiko_chatbot_ip_in_ranges($candidate, $internal)) {
+                $ip = $seen = $candidate;
+                break;
+            }
+        }
+    }
+
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) && wpiko_chatbot_ip_in_ranges($seen, wpiko_chatbot_cloudflare_ranges())) {
+        $visitor = trim(sanitize_text_field(wp_unslash($_SERVER['HTTP_CF_CONNECTING_IP'])));
+        if (filter_var($visitor, FILTER_VALIDATE_IP)) {
+            $ip = $visitor;
+        }
+    }
+
+    return $ip;
+}
+
+/**
  * Resolve the visitor's IP address.
  *
- * Uses REMOTE_ADDR by default because it cannot be spoofed at the TCP level.
- * Sites sitting behind a trusted reverse proxy / CDN can override the result
- * through the 'wpiko_chatbot_client_ip' filter.
+ * Uses REMOTE_ADDR, which cannot be spoofed at the TCP level, and the visitor's
+ * address behind Cloudflare or a proxy on the server's own network. Sites behind
+ * another CDN can set it through the 'wpiko_chatbot_client_ip' filter.
  *
  * @return string Validated IP address, or empty string if none could be determined.
  */
@@ -136,11 +223,14 @@ function wpiko_chatbot_get_client_ip()
     if (!is_string($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
         $ip = '';
     }
+    if ($ip !== '') {
+        $ip = wpiko_chatbot_resolve_proxied_ip($ip);
+    }
 
     /**
-     * Filter the detected client IP used for per-IP rate limiting.
+     * Filter the detected client IP used for per-IP rate limiting and the visitor's location.
      *
-     * @param string $ip The validated REMOTE_ADDR (may be empty).
+     * @param string $ip Validated IP address (may be empty).
      */
     $ip = apply_filters('wpiko_chatbot_client_ip', $ip);
 

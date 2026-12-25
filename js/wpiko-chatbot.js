@@ -16,6 +16,8 @@ window.wpikoChatbotStore = (function () {
     // Last team message shown in this conversation (Pro live chat), so replies
     // sent while the visitor was away appear when they come back.
     var TEAM_CURSOR_KEY = 'wpiko_chatbot_last_admin_message_id';
+    // Message still waiting for its reply (see recoverReply).
+    var PENDING_KEY = 'wpiko_chatbot_pending_reply';
     var CONVERSATION_KEYS = [MESSAGES_KEY, THREAD_KEY, RESPONSE_KEY, TEAM_CURSOR_KEY];
 
     var ready = false;
@@ -95,7 +97,7 @@ window.wpikoChatbotStore = (function () {
         } else if (local) {
             // Conversations remembered before the site switched to "only while
             // the tab is open" are removed from this device.
-            CONVERSATION_KEYS.concat([SCOPE_KEY, ACTIVITY_KEY]).forEach(function (key) {
+            CONVERSATION_KEYS.concat([SCOPE_KEY, ACTIVITY_KEY, PENDING_KEY]).forEach(function (key) {
                 safeRemove(local, key);
             });
         }
@@ -134,7 +136,7 @@ window.wpikoChatbotStore = (function () {
 
     function clearConversation() {
         init();
-        CONVERSATION_KEYS.concat([ACTIVITY_KEY]).forEach(function (key) {
+        CONVERSATION_KEYS.concat([ACTIVITY_KEY, PENDING_KEY]).forEach(function (key) {
             safeRemove(area, key);
         });
         mirrorThreadId();
@@ -232,6 +234,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // Optimistic Response ID: track the last response ID for multi-turn conversations
     // This prevents race conditions when users send messages quickly
     let lastResponseId = chatStore.get('wpiko_chatbot_last_response_id') || null;
+
+    // Reply recovery: the server finishes a reply even when the visitor opens
+    // another page or loses the connection, and the chat asks for it afterwards.
+    const PENDING_REPLY_KEY = 'wpiko_chatbot_pending_reply';
+    const REPLY_WAIT_MS = 130000; // The server gives up on OpenAI after 120 seconds.
+    let activeStreamingElement = null;
 
     // Human takeover polling
     let pollingInterval = null;
@@ -766,6 +774,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             appendMessage('user', message);
+            setPendingReply(message);
             inputField.value = '';
 
             var shouldShowLoadingIndicator = true;
@@ -849,23 +858,206 @@ document.addEventListener('DOMContentLoaded', function () {
                                 sendMessageWithRetry(message, userEmail, userName, true);
                             })
                             .catch(function () {
-                                removeLoadingIndicator();
-                                appendMessage('error', wpikoChatbot.errors.auth_failed, 'auth_error');
-                                updateChatbotStatus();
-                                finishMessageRequest();
+                                showReplyError({ status: 403, type: 'auth_error' });
                             });
                         return;
                     }
 
-                    removeLoadingIndicator();
-                    appendMessage('error', getStreamingErrorMessage(errorInfo), getStreamingErrorType(errorInfo), false, false, getAdminErrorMeta(errorInfo));
-                    updateChatbotStatus(errorInfo && errorInfo.keepOnline ? true : undefined);
-                    finishMessageRequest();
+                    if (isConnectionProblem(errorInfo)) {
+                        // When the page is being left, the next page takes over before the first try.
+                        recoverReply(errorInfo, 1500);
+                        return;
+                    }
+
+                    showReplyError(errorInfo);
                 });
             return;
         }
 
         sendAjaxMessageWithRetry(message, userEmail, userName, isRetry);
+    }
+
+    /**
+     * Show why there is no reply and let the visitor write again.
+     */
+    function showReplyError(errorInfo) {
+        clearPendingReply();
+        removeLoadingIndicator();
+        appendMessage('error', getStreamingErrorMessage(errorInfo), getStreamingErrorType(errorInfo), false, false, getAdminErrorMeta(errorInfo));
+        updateChatbotStatus(errorInfo && errorInfo.keepOnline ? true : undefined);
+        finishMessageRequest();
+    }
+
+    /**
+     * Whether the connection was lost while the server may still be answering:
+     * the browser's own error, a stream that stopped early or a gateway timeout.
+     */
+    function isConnectionProblem(errorInfo) {
+        return !!errorInfo && (errorInfo instanceof Error
+            || errorInfo.type === 'network_error'
+            || [502, 504, 520, 522, 524].indexOf(errorInfo.status) !== -1);
+    }
+
+    /**
+     * Same value on every page of this browser tab. With conversations shared
+     * by all tabs, only the tab that sent a message asks for its reply.
+     */
+    function getTabId() {
+        try {
+            let tabId = sessionStorage.getItem('wpiko_chatbot_tab_id');
+            if (!tabId) {
+                tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                sessionStorage.setItem('wpiko_chatbot_tab_id', tabId);
+            }
+            return tabId;
+        } catch (e) {
+            return 'tab';
+        }
+    }
+
+    function setPendingReply(message) {
+        chatStore.set(PENDING_REPLY_KEY, JSON.stringify({ message: message, at: Date.now(), tab: getTabId() }));
+    }
+
+    function clearPendingReply() {
+        chatStore.remove(PENDING_REPLY_KEY);
+    }
+
+    function getPendingReply() {
+        try {
+            const pending = JSON.parse(chatStore.get(PENDING_REPLY_KEY) || 'null');
+            return pending && typeof pending.message === 'string' && pending.at > 0 ? pending : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * Ask the server for the saved reply to the message that is still waiting for one.
+     */
+    function requestSavedReply(pending) {
+        return new Promise(function (resolve, reject) {
+            jQuery.ajax({
+                url: wpikoChatbot.ajax_url,
+                type: 'post',
+                timeout: 15000,
+                data: {
+                    action: 'wpiko_chatbot_get_reply',
+                    thread_id: threadId,
+                    message: pending.message,
+                    elapsed: Math.max(0, Math.ceil((Date.now() - pending.at) / 1000)),
+                    security: wpikoChatbot.nonce
+                },
+                success: function (response) {
+                    resolve(response && response.success && response.data ? response.data : { status: 'none' });
+                },
+                error: function (xhr) {
+                    reject({ status: xhr.status });
+                }
+            });
+        });
+    }
+
+    /**
+     * Wait for the reply the server is still finishing, and show it.
+     *
+     * @param {Object} errorInfo - What went wrong, shown when there is no reply
+     * @param {number} firstDelay - Milliseconds before the first try
+     * @param {boolean} isPageLoad - Whether the message was sent from an earlier page
+     */
+    function recoverReply(errorInfo, firstDelay, isPageLoad) {
+        const pending = getPendingReply();
+        // Without a conversation ID the message never reached the server.
+        if (!pending || !threadId) {
+            showReplyError(errorInfo);
+            return;
+        }
+
+        if (activeStreamingElement) {
+            cancelStreamingBotMessage(activeStreamingElement);
+            activeStreamingElement.remove();
+            activeStreamingElement = null;
+        }
+
+        isRequestInProgress = true;
+        setInputState(false);
+        removeLoadingIndicator();
+        appendLoadingIndicator();
+
+        let nonceRefreshed = false;
+
+        function tryAgain(delay) {
+            setTimeout(checkReply, delay);
+        }
+
+        function checkReply() {
+            // The visitor started a new chat, or another tab already has the reply.
+            const current = getPendingReply();
+            if (!current || current.at !== pending.at) {
+                finishMessageRequest(isPageLoad);
+                return;
+            }
+
+            const waited = Date.now() - pending.at;
+
+            requestSavedReply(pending).then(function (data) {
+                if (data.status === 'done') {
+                    clearPendingReply();
+                    removeLoadingIndicator();
+                    appendMessage('bot', data.response);
+                    handleSuccessfulResponseData(data);
+                    finishMessageRequest(isPageLoad);
+                } else if (data.status === 'error') {
+                    showReplyError({ message: data.message, type: 'responses_api_error' });
+                } else if (waited > REPLY_WAIT_MS || (data.status === 'none' && waited > 8000)) {
+                    showReplyError(errorInfo);
+                } else {
+                    tryAgain(2000);
+                }
+            }).catch(function (problem) {
+                if (problem && problem.status === 403 && !nonceRefreshed) {
+                    nonceRefreshed = true;
+                    refreshNonce().then(checkReply).catch(function () {
+                        showReplyError(errorInfo);
+                    });
+                } else if (waited > REPLY_WAIT_MS) {
+                    showReplyError(errorInfo);
+                } else {
+                    tryAgain(3000);
+                }
+            });
+        }
+
+        tryAgain(firstDelay);
+    }
+
+    /**
+     * On a new page: continue waiting for a reply that was not finished on the last one.
+     */
+    function resumePendingReply() {
+        const pending = getPendingReply();
+        if (!pending || !messagesContainer) {
+            return;
+        }
+
+        const isOld = Date.now() - pending.at > REPLY_WAIT_MS;
+        if (pending.tab !== getTabId() && !isOld) {
+            return; // Another open tab is still waiting for it.
+        }
+
+        const storedMessages = readStoredMessages();
+        const lastMessage = storedMessages[storedMessages.length - 1];
+        if (!lastMessage || lastMessage.type !== 'user' || !threadId) {
+            // Already answered, or the page was left before the server got the message.
+            if (lastMessage && lastMessage.type === 'user' && !isOld) {
+                showReplyError({ type: 'network_error' });
+            } else {
+                clearPendingReply();
+            }
+            return;
+        }
+
+        recoverReply({ type: 'network_error' }, 0, true);
     }
 
     function shouldUseStreamingResponses() {
@@ -876,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function sendAjaxMessageWithRetry(message, userEmail, userName, isRetry) {
+        let isHandledElsewhere = false;
         jQuery.ajax({
             url: wpikoChatbot.ajax_url,
             type: 'post',
@@ -891,6 +1084,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 previous_response_id: lastResponseId // Optimistic Response ID to prevent race conditions
             },
             success: function (response) {
+                clearPendingReply();
                 removeLoadingIndicator();
                 if (response.success === false) {
                     console.error('Error in chatbot response:', response);
@@ -914,16 +1108,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (xhr.status === 403 && !isRetry) {
 
                     // Try to refresh the nonce and retry the request
+                    isHandledElsewhere = true;
                     refreshNonce()
                         .then(function () {
                             sendMessageWithRetry(message, userEmail, userName, true);
                         })
                         .catch(function () {
                             // Nonce refresh failed, show error to user
-                            removeLoadingIndicator();
-                            appendMessage('error', wpikoChatbot.errors.auth_failed, 'auth_error');
-                            updateChatbotStatus();
+                            showReplyError({ status: 403, type: 'auth_error' });
                         });
+                    return;
+                }
+
+                // The server may still be answering: wait for the saved reply.
+                if (xhr.status === 0 || isConnectionProblem({ status: xhr.status })) {
+                    isHandledElsewhere = true;
+                    recoverReply({ type: 'network_error' }, 1500);
                     return;
                 }
 
@@ -935,16 +1135,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 let errorMeta = {};
 
                 // Handle specific error types with actionable messages
-                if (status === 'timeout') {
-                    errorMessage = wpikoChatbot.errors.connection_issue;
-                    errorType = 'timeout_error';
-                } else if (status === 'abort') {
-                    errorMessage = wpikoChatbot.errors.general_error; // Or create a cancellation message if needed, but general is fine
-                    errorType = 'abort_error';
-                } else if (xhr.status === 0) {
-                    errorMessage = wpikoChatbot.errors.connection_issue;
-                    errorType = 'network_error';
-                } else if (xhr.status === 403) {
+                if (xhr.status === 403) {
                     // This only triggers if retry also failed
                     errorMessage = wpikoChatbot.errors.auth_failed;
                     errorType = 'auth_error';
@@ -967,11 +1158,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     errorMessage = wpikoChatbot.errors.general_error + ' (Status: ' + xhr.status + ')';
                 }
 
+                clearPendingReply();
                 appendMessage('error', errorMessage, errorType, false, false, errorMeta);
                 updateChatbotStatus();
             },
             complete: function () {
-                finishMessageRequest();
+                if (!isHandledElsewhere) {
+                    finishMessageRequest();
+                }
             }
         });
     }
@@ -1011,7 +1205,6 @@ document.addEventListener('DOMContentLoaded', function () {
         let buffer = '';
         let accumulatedText = '';
         let streamingElement = null;
-        let streamFinished = false;
 
         while (true) {
             const readResult = await reader.read();
@@ -1047,6 +1240,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     accumulatedText += delta;
                     if (!streamingElement) {
                         streamingElement = appendStreamingBotMessage();
+                        activeStreamingElement = streamingElement;
                     }
                     pushStreamingDelta(streamingElement, accumulatedText);
                     continue;
@@ -1054,7 +1248,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (parsedEvent.event === 'done') {
                     removeLoadingIndicator();
-                    streamFinished = true;
+                    clearPendingReply();
+                    activeStreamingElement = null;
                     const responseData = parsedEvent.data || {};
 
                     if (responseData.response) {
@@ -1070,13 +1265,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     handleSuccessfulResponseData(responseData);
-                    continue;
+                    // The last event: what the server does after it is not the visitor's wait.
+                    return;
                 }
 
                 if (parsedEvent.event === 'error') {
                     if (streamingElement) {
                         cancelStreamingBotMessage(streamingElement);
                         streamingElement.remove();
+                        activeStreamingElement = null;
                     }
                     const errorData = parsedEvent.data || {};
                     throw {
@@ -1103,13 +1300,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        if (!streamFinished) {
-            if (streamingElement) {
-                cancelStreamingBotMessage(streamingElement);
-                streamingElement.remove();
-            }
-            throw { type: 'network_error' };
-        }
+        // The stream stopped before the reply was complete.
+        throw { type: 'network_error' };
     }
 
     function parseSseEvent(rawEvent) {
@@ -1551,10 +1743,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function finishMessageRequest() {
+    function finishMessageRequest(keepFocus) {
         removeLoadingIndicator();
         isRequestInProgress = false;
-        setInputState(true);
+        setInputState(true, keepFocus);
     }
 
     /**
@@ -1572,6 +1764,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function getStreamingErrorMessage(errorInfo) {
+        // The browser's own error text ("network error", "Load failed") is not for visitors.
+        if (errorInfo instanceof Error) {
+            return wpikoChatbot.errors.connection_issue;
+        }
+
         if (errorInfo && errorInfo.message) {
             return errorInfo.message;
         }
@@ -1596,6 +1793,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function getStreamingErrorType(errorInfo) {
+        if (errorInfo instanceof Error) {
+            return 'network_error';
+        }
+
         if (errorInfo && errorInfo.type) {
             return errorInfo.type;
         }
@@ -1619,11 +1820,12 @@ document.addEventListener('DOMContentLoaded', function () {
      * Enable or disable the input field and send button
      * Used to prevent multiple simultaneous requests
      * @param {boolean} enabled - Whether to enable or disable the input
+     * @param {boolean} keepFocus - Leave the focus where it is (nobody just pressed Send)
      */
-    function setInputState(enabled) {
+    function setInputState(enabled, keepFocus) {
         if (inputField) {
             inputField.disabled = !enabled;
-            if (enabled) {
+            if (enabled && !keepFocus) {
                 inputField.focus();
             }
         }
@@ -2272,6 +2474,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         stopHeartbeat();
     });
+
+    resumePendingReply();
 });
 
 // Cache version checking function

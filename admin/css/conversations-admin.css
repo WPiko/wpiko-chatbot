@@ -85,17 +85,28 @@
 .wpiko-conversations-page .integrated-download-button .translation-icon-button { flex: none; width: 32px; }
 .wpiko-conversations-page .translation-dropdown { border-radius: var(--wpiko-ui-radius-sm); box-shadow: var(--wpiko-ui-shadow-lg); }
 .wpiko-conversations-page .button-icon { width: 16px; height: 16px; flex: none; }
-.wpiko-conversations-page .settings-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--wpiko-ui-gap); margin: var(--wpiko-ui-gap) 0 0; }
+.wpiko-conversations-page .settings-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--wpiko-ui-gap); margin: var(--wpiko-ui-gap) 0 0; }
 .wpiko-conversations-page .settings-container > .notice { grid-column: 1 / -1; }
+/* Automatic cleanup (Pro) and Visitor location side by side, Download emails below them. */
+.wpiko-conversations-page .settings-container > .download-emails-section,
+.wpiko-conversations-page .settings-container:not(:has(.auto-delete-section, .auto-delete-notice)) > .visitor-location-section { grid-column: 1 / -1; }
+@media screen and (min-width: 1100px) {
+    .wpiko-conversations-page .settings-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .wpiko-conversations-page .auto-delete-section,
+.wpiko-conversations-page .visitor-location-section,
 .wpiko-conversations-page .download-emails-section { min-width: 0; max-width: none; margin: 0; padding: 18px 20px 20px; border-radius: var(--wpiko-ui-radius); box-shadow: var(--wpiko-ui-shadow); transition: none; }
 .wpiko-conversations-page .auto-delete-section:hover,
+.wpiko-conversations-page .visitor-location-section:hover,
 .wpiko-conversations-page .download-emails-section:hover { transform: none; box-shadow: var(--wpiko-ui-shadow); }
 .wpiko-conversations-page .auto-delete-section::before,
+.wpiko-conversations-page .visitor-location-section::before,
 .wpiko-conversations-page .download-emails-section::before { display: none; }
 .wpiko-conversations-page .wpiko-settings-card-header { margin-bottom: 12px; padding: 0; border: 0; }
 .wpiko-conversations-page .wpiko-settings-card-header .wpiko-chatbot-settings-card-title { margin: 0; }
 .wpiko-conversations-page .auto-delete-form { gap: 16px; }
+.wpiko-conversations-page .visitor-location-form { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.wpiko-conversations-page .visitor-location-form .wpiko-chatbot-settings-field-description p { margin: 0 0 8px; font-size: 12px; }
 .wpiko-conversations-page .auto-delete-toggle-row { margin: 0; padding: 0; background: transparent; border: 0; }
 .wpiko-conversations-page .auto-delete-field { gap: 6px; }
 .wpiko-conversations-page .wpiko-select-wrap { max-width: 400px; }
@@ -106,8 +117,9 @@
 .wpiko-conversations-page .download-description { margin: 0; font-size: 12px; }
 .wpiko-conversations-page .download-note { margin: 12px 0 16px; padding: 0; border: 0; background: transparent; font-size: 12px; color: var(--wpiko-ui-muted); }
 .wpiko-conversations-page .auto-delete-description { margin: 16px 0 0; padding: 12px; font-size: 12px; border-radius: var(--wpiko-ui-radius-sm); }
-/* Shared compact actions for cleanup and email exports. */
+/* Shared compact actions for cleanup, visitor location and email exports. */
 .wpiko-conversations-page #download_emails,
+.wpiko-conversations-page .visitor-location-save.button,
 .wpiko-conversations-page .auto-delete-save.button {
     align-self: start;
     justify-self: start;
@@ -127,6 +139,7 @@
     transition: none;
 }
 .wpiko-conversations-page #download_emails:is(:hover, :focus),
+.wpiko-conversations-page .visitor-location-save.button:is(:hover, :focus),
 .wpiko-conversations-page .auto-delete-save.button:is(:hover, :focus) { color: var(--wpiko-ui-on-dark); background: var(--wpiko-ui-accent-dark); box-shadow: none; transform: none; }
 .wpiko-conversations-page .premium-feature-notice.auto-delete-notice { margin: 0; max-width: none; padding: 18px 20px; background: var(--wpiko-ui-surface); border: 1px solid var(--wpiko-ui-line); border-radius: var(--wpiko-ui-radius); box-shadow: var(--wpiko-ui-shadow); }
 .wpiko-conversations-dialog { z-index: 100100; }
@@ -161,9 +174,6 @@
 @media (max-width: 1100px) {
     .wpiko-conversations-page #conversation-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
     .wpiko-conversations-page .wpiko-conversation-filter-actions { grid-column: 1 / -1; }
-}
-@media (max-width: 782px) {
-    .wpiko-conversations-page .settings-container { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
     .wpiko-conversations-page #conversation-filter-form input[type="date"] { height: 40px; }
@@ -295,4 +305,12 @@
     align-self: stretch;
     box-sizing: border-box;
     width: 100%;
+}
+/* Wide screens: the numbers on the left, the export beside them. */
+@media screen and (min-width: 1360px) {
+    .wpiko-conversations-page .download-emails-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+    .wpiko-conversations-page .download-emails-content > :is(.wpiko-settings-card-header, .download-description, .email-capture-tip) { grid-column: 1 / -1; }
+    .wpiko-conversations-page .download-emails-content > .email-stats { grid-column: 1; grid-row: 3 / span 2; margin-bottom: 0; }
+    .wpiko-conversations-page .download-emails-content > :is(.email-export-row, .email-empty) { grid-column: 2; grid-row: 3; margin-top: 14px; }
+    .wpiko-conversations-page .download-emails-content > .download-note { grid-column: 2; grid-row: 4; }
 }

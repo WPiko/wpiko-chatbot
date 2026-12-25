@@ -22,6 +22,8 @@ define('WPIKO_CHATBOT_PLUGIN_FILE', __FILE__);
 define('WPIKO_CHATBOT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WPIKO_CHATBOT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WPIKO_CHATBOT_VERSION', '2.1.9');
+// Changes when the conversations table changes.
+define('WPIKO_CHATBOT_DB_VERSION', '1.2');
 define('WPIKO_CHATBOT_PRICING_URL', 'https://wpiko.com/chatbot-pricing/');
 
 // Ensures that the default options is set
@@ -56,6 +58,12 @@ add_action('init', 'wpiko_chatbot_maybe_upgrade_database');
 function wpiko_chatbot_maybe_upgrade_database()
 {
     global $wpdb;
+
+    // Saved with the options WordPress loads anyway, so this costs no query.
+    if (get_option('wpiko_chatbot_db_version') === WPIKO_CHATBOT_DB_VERSION) {
+        return;
+    }
+
     $table_name = $wpdb->prefix . 'wpiko_chatbot_conversations';
 
     // First check if the table exists
@@ -83,10 +91,27 @@ function wpiko_chatbot_maybe_upgrade_database()
             "ALTER TABLE `{$table_name}` ADD COLUMN `openai_response_id` VARCHAR(255) DEFAULT NULL"
         );
         // phpcs:enable
-
-        // Update version to mark migration as complete
-        update_option('wpiko_chatbot_db_version', '1.1');
     }
+
+    // One request at a time: adding indexes to a large table can take a while.
+    if (get_transient('wpiko_chatbot_db_upgrade')) {
+        return;
+    }
+    set_transient('wpiko_chatbot_db_upgrade', '1', 10 * MINUTE_IN_SECONDS);
+
+    // Conversations are found by ID and by date.
+    $indexes = array('session_id' => '`session_id`(191)', 'timestamp' => '`timestamp`');
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name comes from $wpdb->prefix and a fixed string; index names and columns come from the list above.
+    $existing = $wpdb->get_col("SHOW INDEX FROM `{$table_name}`", 2);
+    foreach ($indexes as $name => $columns) {
+        if (!in_array($name, $existing, true) && $wpdb->query("ALTER TABLE `{$table_name}` ADD INDEX `{$name}` ({$columns})") === false) {
+            return; // Try again after 10 minutes; everything works without it, only slower.
+        }
+    }
+    // phpcs:enable
+
+    update_option('wpiko_chatbot_db_version', WPIKO_CHATBOT_DB_VERSION);
+    delete_transient('wpiko_chatbot_db_upgrade');
 }
 
 /**
@@ -144,7 +169,7 @@ function wpiko_chatbot_enqueue_scripts()
     $version = WPIKO_CHATBOT_VERSION;
     $version = apply_filters('wpiko_chatbot_asset_version', $version);
 
-    wp_enqueue_script('wpiko-chatbot-dompurify', WPIKO_CHATBOT_PLUGIN_URL . 'js/vendor/dompurify/purify.min.js', array(), '3.4.16', true);
+    wp_enqueue_script('wpiko-chatbot-dompurify', WPIKO_CHATBOT_PLUGIN_URL . 'js/vendor/dompurify/purify.min.js', array(), '3.5.2', true);
     wp_enqueue_script('wpiko-chatbot-message-safety', WPIKO_CHATBOT_PLUGIN_URL . 'js/message-safety.js', array('wpiko-chatbot-dompurify'), $version, true);
     wp_enqueue_script('wpiko-chatbot-js', WPIKO_CHATBOT_PLUGIN_URL . 'js/wpiko-chatbot.js', array('jquery', 'wpiko-chatbot-message-safety'), $version . '.' . filemtime(WPIKO_CHATBOT_PLUGIN_DIR . 'js/wpiko-chatbot.js'), true);
     wp_enqueue_style('wpiko-chatbot-css', WPIKO_CHATBOT_PLUGIN_URL . 'css/wpiko-chatbot.css', array(), $version . '.' . filemtime(WPIKO_CHATBOT_PLUGIN_DIR . 'css/wpiko-chatbot.css'));
@@ -197,6 +222,8 @@ require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/conversation-memory.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/responses-tools.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/responses-api.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/conversation-handler.php';
+require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/visitor-location.php';
+require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/reply-recovery.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/markdown-handler.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/api-helpers.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/openai-health.php';
@@ -386,6 +413,9 @@ function wpiko_chatbot_ajax_handler()
         ), 429);
         wp_die();
     }
+
+    // Finish and save the reply even when the visitor opens another page meanwhile.
+    ignore_user_abort(true);
 
     if ($is_streaming_request) {
         wpiko_chatbot_send_stream_headers();
