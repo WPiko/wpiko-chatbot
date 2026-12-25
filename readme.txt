@@ -3,7 +3,7 @@ Contributors: wpiko
 Tags: chatbot, chatgpt, openai, customer-service, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.1.8
+Stable tag: 2.1.9
 Requires PHP: 7.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -162,20 +162,20 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 
 == Changelog ==
 
-= 2.1.8 =
-* Fix: A link the chatbot writes in brackets, such as "(see https://example.com/docs/)", no longer includes the closing bracket, which led to a "Page not found". Addresses that have their own brackets, such as https://en.wikipedia.org/wiki/Chatbot_(software), keep them.
-* Fix: Markdown links with a title, such as [Pricing](https://example.com/pricing/ "Our plans"), show only the link text. Before, the title and bracket were left in the message as "Our plans").
-* Fix: The full stop, comma or other punctuation right after a web address in a reply is kept in the message, outside the link. Before, it disappeared.
-* Fix: While a reply is still appearing, links with "&" in the address (such as ?a=1&b=2) now work; the finished reply was already correct.
-* Improve: The WordPress admin menu shows the WPiko AI Chatbot icon, a chat bubble with the WPiko lines, instead of the generic chat icon. Like the other menu icons, it follows your admin color scheme.
-* Developer: The function that prints the floating chatbot's position styles is now `wpiko_chatbot_floating_styles()` (was `wpiko_floating_chatbot_styles()`), so every function the plugin adds starts with `wpiko_chatbot_`. Code that removed it with `remove_action()` needs the new name.
+= 2.1.9 =
+* Feature: Added GPT-6.3 Astra, OpenAI's new flagship model, to AI Configuration with reasoning controls, knowledge file search and usage cost estimates.
+* Improve: AI Configuration now says what the selected model is best for, right under the model dropdown, so it is easier to choose one. The Reasoning and Speed stars were removed from the model details, because OpenAI no longer publishes these ratings.
+* Fix: Links to your own pages that the chatbot writes without the domain, such as `[Support](/support/)`, are now clickable. Before, visitors saw the brackets and the address as plain text.
+* Fix: Email and phone links in replies, such as `[Email us](mailto:hello@example.com)` and `[Call us](tel:+15550100)`, now show only the link text and open the visitor's email or phone app. Before, visitors saw the brackets and the address.
+* Fix: Opening the contact form (WPiko AI Chatbot Pro) before a chat has started now hides the pre-made questions, so the form gets the full chat area. Before, they stayed below it, cut off. They come back when the visitor cancels the form.
+* Update: Verified OpenAI API pricing on December 25, 2026.
 
 Older releases: `changelog.txt`.
 
 == Upgrade Notice ==
 
-= 2.1.8 =
-Chatbot links in brackets or with a title now open the right page.
+= 2.1.9 =
+Adds GPT-6.3 Astra, OpenAI's new flagship model, and fixes links to your own pages, email addresses and phone numbers in replies.
 
 == External Services ==
 

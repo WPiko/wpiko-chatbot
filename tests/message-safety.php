@@ -21,6 +21,7 @@ function is_utf8_charset(...$args) { return true; }
 function _canonical_charset($charset) { return 'UTF-8'; }
 function get_option($key, $default = false) { return $key === 'blog_charset' ? 'UTF-8' : (isset($GLOBALS['options'][$key]) ? $GLOBALS['options'][$key] : $default); }
 function get_site_url() { return 'https://example.test'; }
+function home_url($path = '') { return 'https://example.test' . $path; }
 function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
 function check_ajax_referer(...$args) {}
 function current_user_can(...$args) { return true; } // Simulates authorized admin renderer only.
@@ -29,7 +30,7 @@ function get_bloginfo(...$args) { return 'Review fixture'; }
 function current_time(...$args) { return '2026-10-03'; }
 function wp_send_json_success($data) { $GLOBALS['review_response'] = $data; }
 function wp_send_json_error($data) { throw new Exception((string)$data); }
-function wp_allowed_protocols() { return array('http', 'https', 'mailto'); }
+function wp_allowed_protocols() { return array('http', 'https', 'mailto', 'tel'); }
 if (file_exists($root . 'wp-includes/utf8.php')) require $root . 'wp-includes/utf8.php';
 require $root . 'wp-includes/formatting.php';
 require $root . 'wp-includes/kses.php';
@@ -124,6 +125,22 @@ check(strpos($rich, 'href="https://example.test/docs"') !== false, 'markdown lin
 check(strpos($rich, 'href="mailto:hello@example.test"') !== false, 'email links');
 check_safe($rich, 'formatting');
 $fixtures[] = array('name' => 'Formatting', 'html' => $rich);
+// Links to the site's own pages without the domain.
+$own = wpiko_chatbot_format_responses_reply('[Support](/support/?wpiko_contact=open) and [Guide](/my_size_guide/).');
+check(strpos($own, 'href="https://example.test/support/?wpiko_contact=open" rel="noopener noreferrer">Support</a>') !== false, 'own page link gets the full address and opens in the same tab');
+check(strpos($own, 'href="https://example.test/my_size_guide/"') !== false, 'underscores in an own page link are not italics');
+check(strpos(wpiko_chatbot_format_responses_reply('[x](//evil.test/a)'), '<a') === false, 'address of another host without scheme is not linked');
+foreach (array('[x](/\\evil.test/)', '[x](/"onmouseover="alert(123))', '[x](/<img src=x onerror=alert(123)>)', "[x](/a 'b' onclick='alert(123)')") as $index => $input) {
+    $html = wpiko_chatbot_format_responses_reply($input);
+    check_safe($html, 'own page link ' . $index);
+    check(!preg_match('~href="(?!https://example\.test/)~', $html), 'own page link stays on this site ' . $index);
+}
+// Email and phone links.
+$contact = wpiko_chatbot_format_responses_reply('[Email us](mailto:my_shop_team@example.test) or [call](tel:+357 22 000000).');
+check(strpos($contact, '<a href="mailto:my_shop_team@example.test">Email us</a> or <a href="tel:+35722000000">call</a>.') !== false, 'email and phone links: ' . $contact);
+foreach (array('[x](mailto:a@b.test"onmouseover="alert(123))', '[x](mailto:a@b.test?subject=<img src=x onerror=alert(123)>)', '[x](tel:1"onclick="alert(123))', '[x](javascript:alert(123)//mailto:a@b.test)') as $index => $input) {
+    check_safe(wpiko_chatbot_format_responses_reply($input), 'contact link ' . $index);
+}
 $options['wpiko_chatbot_enable_contact_form'] = '1';
 $options['wpiko_chatbot_enable_product_cards'] = 1;
 wpiko_chatbot_pro_add_markdown_filters();
@@ -159,6 +176,7 @@ function wc_get_product($id) {
 function wp_get_attachment_url($id) { return 'https://example.test/coffee.png'; }
 $reply = wpiko_chatbot_format_responses_reply('[Coffee](https://example.test/product/coffee! "Our beans") and (see https://example.test/docs/).');
 check(substr_count($reply, 'class="product-link-container"') === 1, 'exactly one card for the matching product');
+check(substr_count(wpiko_chatbot_format_responses_reply('[Coffee](/product/coffee!)'), 'class="product-link-container"') === 1, 'product link without the domain gets a card');
 check(substr_count($reply, 'href="https://example.test/product/coffee!"') === 2, 'link and product card preserve the exact destination');
 check(strpos($reply, 'Our beans') === false && strpos($reply, 'https://example.test/docs/</a>).') !== false, 'product cards respect link titles and surrounding punctuation');
 

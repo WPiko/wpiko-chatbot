@@ -258,8 +258,39 @@ function wpiko_chatbot_split_url_suffix($url) {
 }
 
 /**
+ * Give Markdown links to this site's own pages their full address, so
+ * "[Support](/support/)" becomes "[Support](https://example.com/support/)".
+ *
+ * Runs before addresses are protected and links are built: from there on they
+ * are handled like any other link, and they also work outside the website
+ * (transcripts, the mobile app). Only complete links that start with a single
+ * "/" are changed; other text in brackets stays as it is.
+ *
+ * @param string $text Reply text.
+ * @return string
+ */
+function wpiko_chatbot_complete_relative_links($text) {
+    if (strpos($text, '](/') === false) {
+        return $text;
+    }
+    $home = wp_parse_url(home_url());
+    if (empty($home['scheme']) || empty($home['host'])) {
+        return $text;
+    }
+    $origin = $home['scheme'] . '://' . $home['host'] . (isset($home['port']) ? ':' . $home['port'] : '');
+    $destination = '/(?!/)(?:[^\s()<>]|\([^\s()<>]*\))*';
+    $title = '(?:\s+(?:"[^"]*"|\'[^\']*\'))?';
+
+    return wpiko_chatbot_replace_message_text('~\[[^\[\]<>]+\]\((?=' . $destination . $title . '\s*\))~', function ($matches) use ($origin) {
+        return $matches[0] . $origin;
+    }, $text);
+}
+
+/**
  * Render explicit Markdown links, the legacy "[label] URL" form, and bare URLs.
- * Only an explicit destination can have a title or end in sentence punctuation.
+ * Only an explicit destination can have a title or end in sentence punctuation,
+ * and only explicit links can point to an email address or a phone number:
+ * "[Email us](mailto:hello@example.com)", "[Call us](tel:+1 555 0100)".
  */
 function wpiko_chatbot_format_web_links($text, $use_wp_functions) {
     $site_domain = wp_parse_url(get_site_url(), PHP_URL_HOST);
@@ -267,7 +298,8 @@ function wpiko_chatbot_format_web_links($text, $use_wp_functions) {
     $scheme = '(?:https?://|www\.)';
     $destination = $scheme . '(?:[^\s()<>]|\([^\s()<>]*\))+';
     $title = '(?:\s+(?:"[^"]*"|\'[^\']*\'))?';
-    $explicit = $label . '\s*\(\s*(' . $destination . ')' . $title . '\s*\)';
+    $contact = 'mailto:[^\s()<>@]+@[^\s()<>]+|tel:(?=[^)]*\d)\+?(?:[\d\s.-]|\([\d\s.-]*\))+';
+    $explicit = $label . '\s*\(\s*(' . $destination . '|' . $contact . ')' . $title . '\s*\)';
     $bare = '(?:' . $label . '\s*)?(' . $scheme . '[^\s<>"]+)';
 
     return wpiko_chatbot_replace_message_text('~' . $explicit . '|' . $bare . '~i', function ($matches) use ($site_domain, $use_wp_functions) {
@@ -277,6 +309,17 @@ function wpiko_chatbot_format_web_links($text, $use_wp_functions) {
             $label = $matches[3] !== '' ? $matches[3] : $url;
         } else {
             list(, $label, $url) = $matches;
+        }
+
+        if (preg_match('/^(?:mailto|tel):/i', $url)) {
+            if (stripos($url, 'tel:') === 0) {
+                // Dialers need the number without spaces, dots, dashes and brackets.
+                $url = 'tel:' . preg_replace('/[^\d+]/', '', $url);
+            }
+            return sprintf('<a href="%s">%s</a>',
+                $use_wp_functions ? esc_url($url) : $url,
+                $use_wp_functions ? esc_html($label) : $label
+            );
         }
 
         if (stripos($url, 'www.') === 0) {
@@ -305,11 +348,14 @@ function wpiko_chatbot_process_links($text, $use_wp_functions = true) {
     // stranded as URL placeholders inside the marker's saved JSON.
     $text = apply_filters('wpiko_chatbot_before_markdown', $text);
 
+    // Links to this site's own pages, such as [Support](/support/).
+    $text = wpiko_chatbot_complete_relative_links($text);
+
     // Store URLs in array and replace with placeholders
     $urls = array();
     
-    // First, protect URLs by replacing them with placeholders
-    $text = preg_replace_callback('/((?:https?:\/\/|www\.)[^\s<>"]+)/i', function($matches) use (&$urls) {
+    // First, protect URLs (and email addresses in links) by replacing them with placeholders
+    $text = preg_replace_callback('/((?:https?:\/\/|www\.)[^\s<>"]+|(?<=\]\()mailto:[^\s()<>"]+)/i', function($matches) use (&$urls) {
         // Trailing punctuation, markdown characters and an unmatched ")" stay outside.
         list($clean_url, $suffix) = wpiko_chatbot_split_url_suffix($matches[1]);
 

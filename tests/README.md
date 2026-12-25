@@ -55,6 +55,8 @@ Before each release, compare `includes/usage-tracking.php` with OpenAI's Standar
 pricing at https://developers.openai.com/api/docs/pricing and its prompt-caching
 guide. Check input, cached input, output, both write lifetimes, file-search calls
 and promotional end dates. After verifying, update `WPIKO_CHATBOT_PRICES_UPDATED`.
+Then run `php tests/usage-tracking.php`: it also checks that the prices mentioned in
+the "Best for" lines under the model dropdown (`admin/js/models-info.js`) are still true.
 Historical costs are stored at request time and are not recalculated.
 
 

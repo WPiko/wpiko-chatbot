@@ -61,7 +61,7 @@ function wpiko_chatbot_ai_configuration_section()
                         <!-- Model Selection -->
                         <div class="wpiko-config-field">
                             <label for="responses_model"><?php esc_html_e('Model', 'wpiko-chatbot'); ?></label>
-                            <select name="responses_model" id="responses_model">
+                            <select name="responses_model" id="responses_model" aria-describedby="wpiko-model-best-for">
                                 <?php
                                 // Use the same canonical registry as request validation.
                                 $available_models = function_exists('wpiko_chatbot_get_responses_api_models')
@@ -86,6 +86,8 @@ function wpiko_chatbot_ai_configuration_section()
                                 }
                                 ?>
                             </select>
+                            <!-- Filled in for the selected model by admin/js/models-info.js -->
+                            <p id="wpiko-model-best-for" class="wpiko-chatbot-settings-field-description" aria-live="polite" hidden><strong><?php esc_html_e('Best for:', 'wpiko-chatbot'); ?></strong> <span></span></p>
                         </div>
 
                         <!-- Reasoning Effort (GPT-5+ only) -->

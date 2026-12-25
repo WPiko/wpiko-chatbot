@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             // Hide pre-made questions if there are stored messages (more than just the welcome message)
-            if (messages.length > 1 || (messages.length === 1 && messages[0].type === 'user')) {
+            if (hasConversationStarted(messages)) {
                 hidePreMadeQuestions();
             } else {
                 showPreMadeQuestions();
@@ -642,6 +642,27 @@ document.addEventListener('DOMContentLoaded', function () {
                 btn.style.animation = '';
             });
         }
+    }
+
+    // Whether there is more than the welcome message.
+    function hasConversationStarted(messages) {
+        return messages.length > 1 || (messages.length === 1 && messages[0].type === 'user');
+    }
+
+    // The contact form (WPiko AI Chatbot Pro) needs the room of the pre-made
+    // questions. Hide them while it is open, however it was opened, and show them
+    // again when it is cancelled before a conversation has started.
+    if (messagesContainer && typeof MutationObserver !== 'undefined') {
+        let isContactFormOpen = false;
+        new MutationObserver(function () {
+            const wasOpen = isContactFormOpen;
+            isContactFormOpen = !!document.getElementById('contact-form-container');
+            if (isContactFormOpen) {
+                hidePreMadeQuestions();
+            } else if (wasOpen && !hasConversationStarted(readStoredMessages())) {
+                showPreMadeQuestions();
+            }
+        }).observe(messagesContainer, { childList: true });
     }
 
     // Add event listeners for pre-made questions
@@ -1356,12 +1377,21 @@ document.addEventListener('DOMContentLoaded', function () {
         // Neutralize any raw HTML coming from the model.
         out = escapeHtml(out);
 
+        // Links to this site's own pages, such as [Support](/support/), get their
+        // full address first (mirrors wpiko_chatbot_complete_relative_links()).
+        const title = /(?:\s+(?:&quot;(?:(?!&quot;)[\s\S])*&quot;|&#039;(?:(?!&#039;)[\s\S])*&#039;))?/.source;
+        const ownPath = /\/(?!\/)(?:[^\s()<>]|\([^\s()<>]*\))*/.source;
+        const ownLink = /\[[^\[\]<>]+\]\(/.source + '(?=' + ownPath + title + /\s*\)/.source + ')';
+        out = out.replace(new RegExp(ownLink, 'g'), function (match) {
+            return match + window.location.origin;
+        });
+
         // Protect URLs so markdown emphasis characters inside them are not mangled.
         const urls = [];
-        out = out.replace(/((?:https?:\/\/|www\.)[^\s<>"]+)/gi, function (match) {
-            const parts = splitUrlSuffix(match);
+        out = out.replace(/(\]\()(mailto:[^\s()<>"]+)|(?:https?:\/\/|www\.)[^\s<>"]+/gi, function (match, opening, mailto) {
+            const parts = splitUrlSuffix(mailto || match);
             urls.push(parts[0]);
-            return '%%URL' + (urls.length - 1) + '%%' + parts[1];
+            return (opening || '') + '%%URL' + (urls.length - 1) + '%%' + parts[1];
         });
 
         // Tables (mirrors wpiko_chatbot_markdown_tables()), before inline formatting.
@@ -1387,8 +1417,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // "[label] URL" form, but only consume a title inside an explicit link.
         const labelPattern = /\[([^\[\]<>]+)\]/.source;
         const destination = /(?:https?:\/\/|www\.)(?:[^\s()<>]|\([^\s()<>]*\))+/.source;
-        const title = /(?:\s+(?:&quot;(?:(?!&quot;)[\s\S])*&quot;|&#039;(?:(?!&#039;)[\s\S])*&#039;))?/.source;
-        const explicit = labelPattern + /\s*\(\s*/.source + '(' + destination + ')' + title + /\s*\)/.source;
+        const contact = /mailto:[^\s()<>@]+@[^\s()<>]+|tel:(?=[^)]*\d)\+?(?:[\d\s.-]|\([\d\s.-]*\))+/.source;
+        const explicit = labelPattern + /\s*\(\s*/.source + '(' + destination + '|' + contact + ')' + title + /\s*\)/.source;
         const bare = '(?:' + labelPattern + '\\s*)?' + /((?:https?:\/\/|www\.)[^\s<>"]+)/.source;
         out = out.replace(new RegExp(explicit + '|' + bare, 'gi'), function (match, label, url, looseLabel, bareUrl) {
             let suffix = '';
@@ -1397,13 +1427,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 label = looseLabel || url;
             }
             let href = unescapeAddress(url);
+            if (/^(?:mailto|tel):/i.test(href)) {
+                // Dialers need the number without spaces, dots, dashes and brackets.
+                if (/^tel:/i.test(href)) href = 'tel:' + href.replace(/[^\d+]/g, '');
+                return '<a href="' + escapeAttribute(href) + '">' + label + '</a>';
+            }
             if (/^www\./i.test(href)) href = 'http://' + href;
             const target = isExternalStreamUrl(href) ? ' target="_blank"' : '';
             return '<a href="' + escapeAttribute(href) + '"' + target + ' rel="noopener noreferrer">' + label + '</a>' + suffix;
         });
 
-        // Email addresses.
-        out = out.replace(/\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g, function (match, email) {
+        // Email addresses outside the links above.
+        out = out.replace(/<a [^>]*>[\s\S]*?<\/a>|\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g, function (match, email) {
+            if (!email) return match;
             return '<a href="mailto:' + escapeAttribute(email) + '">' + email + '</a>';
         });
 

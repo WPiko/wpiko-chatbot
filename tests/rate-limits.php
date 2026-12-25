@@ -22,6 +22,8 @@ function sanitize_text_field($s) { return trim(strip_tags($s)); }
 function sanitize_textarea_field($s) { return trim(strip_tags($s)); }
 function sanitize_email($s) { return $s; }
 function wp_unslash($s) { return $s; }
+function wp_json_encode($v) { return json_encode($v); }
+function size_format($bytes, $decimals = 0) { return number_format($bytes / 1024, $decimals) . ' KB'; }
 function check_ajax_referer($action, $field) { if (($_POST[$field] ?? '') !== 'public-nonce') throw new RejectedRequest('nonce'); }
 function is_user_logged_in() { return $GLOBALS['logged_in']; }
 function get_current_user_id() { return $GLOBALS['logged_in'] ? 7 : 0; }

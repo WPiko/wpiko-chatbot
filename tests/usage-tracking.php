@@ -100,6 +100,8 @@ check(wpiko_chatbot_usage_price_key('gpt-6-luna-2026-09-22') === 'gpt-6-luna', '
 check(wpiko_chatbot_usage_price_key('gpt-4.1-mini-2025-04-14') === 'gpt-4.1-mini', 'longest prefix wins');
 check(wpiko_chatbot_usage_price_key('gpt-4.1-2025-04-14') === 'gpt-4.1', 'base model snapshot');
 check(wpiko_chatbot_usage_price_key('gpt-6.1-sol') === 'gpt-6.1-sol' && wpiko_chatbot_usage_price_key('gpt-6-sol-2026') === 'gpt-6-sol', 'similar names stay apart');
+check(wpiko_chatbot_usage_price_key('gpt-6.3-astra-2026-12-11') === 'gpt-6.3-astra' && wpiko_chatbot_usage_price_key('gpt-6-astra') === 'gpt-6-astra', 'Astra versions stay apart');
+check(wpiko_chatbot_usage_model_rates('gpt-6.3-astra') === array('input' => 8.0, 'cached' => 0.4, 'output' => 40.0, 'write_30m' => 10.0, 'write_12h' => 20.0), 'GPT-6.3 Astra rates');
 check(wpiko_chatbot_usage_price_key('gpt-6-lunatic') === '' && wpiko_chatbot_usage_price_key('') === '', 'unknown model');
 check(wpiko_chatbot_usage_model_rates('gpt-5.6-sol', strtotime('2026-11-30 23:00 UTC'))['input'] === 4.0, 'promo applies on its last day');
 check(wpiko_chatbot_usage_model_rates('gpt-5.6-sol', strtotime('2026-12-01 00:30 UTC'))['output'] === 30.0, 'promo ends');
@@ -305,5 +307,29 @@ $wpdb->rows[] = $write_row;
 $totals = wpiko_chatbot_usage_totals('2026-11-01 00:00:00', '2026-12-01 00:00:00');
 check(near($totals['token_cost'], $historical_row['token_cost'] + 0.02495) && near($totals['search_cost'], $historical_row['search_cost'] + 0.005), 'report totals include the corrected saved cost');
 check($wpdb->rows[0] === $historical_row, 'historical usage is not recalculated');
+
+// Model cards: every selectable model has one, and the prices its "Best for" line mentions are still true.
+require dirname(__DIR__) . '/includes/responses-api.php';
+$models = wpiko_chatbot_get_responses_api_models();
+$rates = array_map('wpiko_chatbot_usage_model_rates', array_combine(array_keys($models), array_keys($models)));
+$ids = array_flip($models);
+$source = file_get_contents(dirname(__DIR__) . '/admin/js/models-info.js');
+preg_match_all("/^        '(gpt-[^']+)': \{.*?^            bestFor: '([^']+)',$/ms", $source, $cards, PREG_SET_ORDER);
+$best_for = array_column($cards, 2, 1);
+check(array_keys($best_for) === array_keys($models), 'every selectable model has a card, in the same order');
+foreach ($best_for as $id => $line) {
+    $own = $rates[$id];
+    if (preg_match('/(GPT-[\d.]+ \w+) is newer (at the same price|and costs less)\./', $line, $found)) {
+        $other = $rates[$ids[$found[1]]];
+        check($found[2] === 'and costs less'
+            ? $other['input'] < $own['input'] && $other['cached'] < $own['cached'] && $other['output'] < $own['output']
+            : $other['input'] === $own['input'] && $other['cached'] <= $own['cached'] && $other['output'] === $own['output'], "$id card: $line");
+    } elseif (preg_match('/lower price than (GPT-[\d.]+ \w+)\./', $line, $found)) {
+        $other = $rates[$ids[$found[1]]];
+        check($own['input'] < $other['input'] && $own['output'] < $other['output'], "$id card: $line");
+    } elseif (strpos($line, 'lowest price') !== false) {
+        check($own['input'] === min(array_column($rates, 'input')) && $own['output'] === min(array_column($rates, 'output')), "$id card: $line");
+    }
+}
 
 echo "PASS: $passed usage tracking assertions; no network calls.\n";

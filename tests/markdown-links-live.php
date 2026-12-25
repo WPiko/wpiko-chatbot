@@ -2,7 +2,8 @@
 // Live check, LOCAL SITE ONLY: open as an admin at
 // /wp-content/plugins/wpiko-chatbot/tests/markdown-links-live.php
 // Links in AI replies (2.1.8): addresses in brackets, Markdown links with a
-// title, punctuation after an address. Uses the site's real WordPress
+// title, punctuation after an address. Links to the site's own pages without
+// the domain, email and phone links (2.1.9). Uses the site's real WordPress
 // formatting and KSES; changes nothing. Keep tests out of release ZIPs.
 require dirname(__DIR__, 4) . '/wp-load.php';
 
@@ -13,6 +14,8 @@ if (!current_user_can('manage_options') || !preg_match('/\.(local|test|localhost
 header('Content-Type: text/plain; charset=utf-8');
 
 $site = home_url('/');
+$home = wp_parse_url($site);
+$root = $home['scheme'] . '://' . $home['host'] . (isset($home['port']) ? ':' . $home['port'] : '');
 $cases = array(
     // name => array(reply, link address that must be there, text that must follow the link)
     'address in brackets'          => array('See the guide (see https://example.com/docs/) for more.', 'https://example.com/docs/', '</a>) for more.'),
@@ -36,6 +39,30 @@ $cases = array(
     'loose link in brackets'       => array('([Docs] https://example.com/docs/). Next.', 'https://example.com/docs/', '>Docs</a>). Next.'),
     'complete link inside prose'   => array('(see [https://example.com/docs/](https://example.com/docs/))', 'https://example.com/docs/', '>https://example.com/docs/</a>)'),
     'this site'                    => array('Start at ' . $site . 'docs/.', $site . 'docs/', '</a>.'),
+    'own page without domain'      => array('Simply [contact our support team](/support/?wpiko_contact=open). Thanks!', $root . '/support/?wpiko_contact=open', '>contact our support team</a>. Thanks!'),
+    'own page, underscores'        => array('[Size guide](/my_size_guide/?a_b=1&c_d=2) here', $root . '/my_size_guide/?a_b=1&c_d=2', '>Size guide</a> here'),
+    'own page with "title"'        => array('See [Pricing](/pricing/ "Our plans") today.', $root . '/pricing/', '>Pricing</a> today.'),
+    'own page with anchor'         => array('([FAQ](/help/#returns))', $root . '/help/#returns', '>FAQ</a>)'),
+    'bold link to own page'        => array('**[Support](/support/)**', $root . '/support/', '</a></strong>'),
+    'home page'                    => array('Back to the [home page](/).', $root . '/', '>home page</a>.'),
+    'email link'                   => array('Please [email us](mailto:hello@example.com). Thanks!', 'mailto:hello@example.com', '>email us</a>. Thanks!'),
+    'email link, underscores'      => array('[Write](mailto:my_shop_team@example.com?subject=Order%20A_1_B)', 'mailto:my_shop_team@example.com?subject=Order%20A_1_B', '>Write</a>'),
+    'email link with "title"'      => array('[Write](mailto:hello@example.com "Our plans") now', 'mailto:hello@example.com', '>Write</a> now'),
+    'email address as link text'   => array('[hello@example.com](mailto:hello@example.com).', 'mailto:hello@example.com', '>hello@example.com</a>.'),
+    'plain email address'          => array('Write to hello@example.com.', 'mailto:hello@example.com', '>hello@example.com</a>.'),
+    'phone link'                   => array('You can [call us](tel:+35722000000) today.', 'tel:+35722000000', '>call us</a> today.'),
+    'phone link, spaced number'    => array('[Call](tel:+357 (22) 000-000) or (later)', 'tel:+35722000000', '>Call</a> or (later)'),
+    'own page in a table'          => array("| Page | Link |\n|---|---|\n| Help | [Open](/help/) |", $root . '/help/', '>Open</a></td>'),
+);
+
+// Not links to the site's own pages: the text must stay as it is.
+$unchanged = array(
+    'other host without scheme' => '[Docs](//example.com/docs/)',
+    'path in a sentence'        => 'Open /support/ or [the folder] (/etc/hosts file).',
+    'unfinished link'           => 'See [Support](/support/ and more',
+    'link in code'              => '<code>[Support](/support/)</code>',
+    'phone link, no number'     => '[Call us](tel:soon)',
+    'other kind of link'        => '[Run](javascript:alert(1))',
 );
 
 $pass = 0;
@@ -51,6 +78,16 @@ foreach ($cases as $name => $case) {
     } else {
         $fail++;
         echo "FAIL: $name\n  reply: {$case[0]}\n  html:  $html\n";
+    }
+}
+
+foreach ($unchanged as $name => $reply) {
+    $html = wpiko_chatbot_process_message($reply);
+    if ($html === $reply) {
+        $pass++;
+    } else {
+        $fail++;
+        echo "FAIL: $name\n  reply: $reply\n  html:  $html\n";
     }
 }
 
