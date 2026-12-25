@@ -66,6 +66,32 @@ $check($order($html) === 'stats > row > activity > usage > config', 'normal orde
 $check(strpos($html, 'stat-cost') !== false && strpos($html, 'AI cost this month') !== false && strpos($html, 'href="#wpiko-usage"') !== false, 'AI cost stat card links to the widget');
 $check(strpos($html, 'Everything looks good') === false && strpos($html, 'attention-widget') === false, 'no Attention panel when nothing needs action');
 $check(substr_count($html, 'class="stat-card ') === 5, 'five stat cards');
+$check(substr_count($html, 'class="stat-card-link"') === 4 && substr_count($html, 'wpiko_conversations_filter_nonce=') === 2, 'four stat cards are links, two of them filtered by date');
+$check(strpos($html, 'wpiko-rerun-setup') > $position($html, $parts['config']), '"Run setup again" is in Configuration status');
+
+// The 7-day card counts what the Conversations page lists for the same dates.
+$week = wpiko_chatbot_dashboard_week_stats();
+$today = current_time('Y-m-d');
+$check($week['start_date'] === gmdate('Y-m-d', strtotime($today . ' -6 days')), 'last 7 days: today and the 6 days before');
+$check($week['recent'] === (int) wpiko_chatbot_get_total_conversations($week['start_date'], $today), 'last 7 days: same count as the Conversations filter');
+$full_earlier = (int) wpiko_chatbot_get_total_conversations(gmdate('Y-m-d', strtotime($today . ' -13 days')), gmdate('Y-m-d', strtotime($today . ' -7 days')));
+$check($week['earlier'] === null || $week['earlier'] <= $full_earlier, 'a week earlier: up to the same time of day');
+$labels = array(
+    'Up from 1,250 a week earlier.' => array('recent' => 1300, 'earlier' => 1250),
+    'Down from 9 a week earlier.' => array('recent' => 4, 'earlier' => 9),
+    'Same as a week earlier.' => array('recent' => 0, 'earlier' => 0),
+    'None a week earlier.' => array('recent' => 3, 'earlier' => 0),
+    'Including today.' => array('recent' => 3, 'earlier' => null),
+);
+foreach ($labels as $label => $numbers) {
+    $check(wpiko_chatbot_dashboard_week_label($numbers) === $label, 'label: ' . $label);
+}
+$cleanup = array(function () { return '1'; }, function () { return '7'; });
+add_filter('pre_option_wpiko_chatbot_enable_auto_delete', $cleanup[0]);
+add_filter('pre_option_wpiko_chatbot_auto_delete_days', $cleanup[1]);
+$check(wpiko_chatbot_dashboard_week_stats()['earlier'] === null, 'no comparison when cleanup deletes conversations after 7 days');
+remove_filter('pre_option_wpiko_chatbot_enable_auto_delete', $cleanup[0]);
+remove_filter('pre_option_wpiko_chatbot_auto_delete_days', $cleanup[1]);
 $check(substr_count($html, '<div') === substr_count($html, '</div>'), 'div tags balanced');
 
 // 2. Attention item.

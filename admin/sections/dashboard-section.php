@@ -35,6 +35,7 @@ function wpiko_chatbot_dashboard_section() {
             "SELECT COUNT(DISTINCT session_id) FROM `{$wpdb->prefix}wpiko_chatbot_conversations` WHERE DATE(timestamp) = %s",
             $today
         ));
+        $week = wpiko_chatbot_dashboard_week_stats();
 
         // Keep dashboard alerts operational and lightweight by using local data only.
         // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Log times are saved in site time (current_time('mysql')), so this compares site time with site time.
@@ -100,6 +101,8 @@ function wpiko_chatbot_dashboard_section() {
         $total_messages = 0;
         $total_users = 0;
         $conversations_today = 0;
+        $today = current_time('Y-m-d');
+        $week = array('recent' => 0, 'earlier' => null, 'start_date' => $today);
         $recent_conversations = array();
     }
 
@@ -235,7 +238,8 @@ function wpiko_chatbot_dashboard_section() {
 
     // Format numbers
     $total_conversations = number_format((int)$total_conversations);
-    $total_messages = number_format((int)$total_messages);
+    /* translators: %s: number of messages. */
+    $total_messages_label = sprintf(_n('%s message in total.', '%s messages in total.', (int) $total_messages, 'wpiko-chatbot'), number_format((int) $total_messages));
     $total_users = number_format((int)$total_users);
     $conversations_today = number_format((int)$conversations_today);
     ?>
@@ -258,10 +262,6 @@ function wpiko_chatbot_dashboard_section() {
                         <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
                         <span><?php esc_html_e('Chatbot Active', 'wpiko-chatbot'); ?></span>
                     </div>
-                    <a class="wpiko-rerun-setup" href="<?php echo esc_url(wpiko_chatbot_setup_wizard_url()); ?>">
-                        <span class="dashicons dashicons-flag" aria-hidden="true"></span>
-                        <?php esc_html_e('Run setup again', 'wpiko-chatbot'); ?>
-                    </a>
                 <?php else: ?>
                     <div class="status-indicator status-inactive" role="status">
                         <span class="dashicons dashicons-warning" aria-hidden="true"></span>
@@ -278,11 +278,12 @@ function wpiko_chatbot_dashboard_section() {
         <!-- Quick Stats Grid -->
         <div class="dashboard-stats-grid">
             <?php
+            // A card with a url opens what it counts: the conversations, or AI usage & cost below.
             $stats = array(
-                array('class' => 'conversations', 'icon' => 'format-chat', 'label' => __('Total conversations', 'wpiko-chatbot'), 'value' => $total_conversations, 'description' => __('All recorded chat sessions.', 'wpiko-chatbot')),
-                array('class' => 'messages', 'icon' => 'email-alt', 'label' => __('Total messages', 'wpiko-chatbot'), 'value' => $total_messages, 'description' => __('User and assistant messages.', 'wpiko-chatbot')),
+                array('class' => 'conversations', 'icon' => 'format-chat', 'label' => __('Total conversations', 'wpiko-chatbot'), 'value' => $total_conversations, 'description' => $total_messages_label, 'url' => wpiko_chatbot_dashboard_conversations_url()),
+                array('class' => 'week', 'icon' => 'chart-line', 'label' => __('Conversations, last 7 days', 'wpiko-chatbot'), 'value' => number_format((int) $week['recent']), 'description' => wpiko_chatbot_dashboard_week_label($week), 'url' => wpiko_chatbot_dashboard_conversations_url($week['start_date'], $today)),
                 array('class' => 'users', 'icon' => 'groups', 'label' => __('Unique users', 'wpiko-chatbot'), 'value' => $total_users, 'description' => __('Registered users and guest sessions.', 'wpiko-chatbot')),
-                array('class' => 'today', 'icon' => 'calendar-alt', 'label' => __("Today's conversations", 'wpiko-chatbot'), 'value' => $conversations_today, 'description' => __('Chat sessions with activity today.', 'wpiko-chatbot')),
+                array('class' => 'today', 'icon' => 'calendar-alt', 'label' => __("Today's conversations", 'wpiko-chatbot'), 'value' => $conversations_today, 'description' => __('Chat sessions with activity today.', 'wpiko-chatbot'), 'url' => wpiko_chatbot_dashboard_conversations_url($today, $today)),
             );
             if (is_array($usage_snapshot)) {
                 $stats[] = array(
@@ -294,7 +295,7 @@ function wpiko_chatbot_dashboard_section() {
                         /* translators: %s: projected cost for the month. */
                         ? sprintf(__('Estimate. On track for about %s.', 'wpiko-chatbot'), wpiko_chatbot_format_usage_cost($usage_snapshot['projected']))
                         : __('Estimate of your OpenAI cost.', 'wpiko-chatbot'),
-                    'link' => array('url' => '#wpiko-usage', 'label' => __('See details', 'wpiko-chatbot')),
+                    'url' => '#wpiko-usage',
                 );
             }
             foreach ($stats as $stat):
@@ -302,13 +303,16 @@ function wpiko_chatbot_dashboard_section() {
                 <div class="stat-card stat-<?php echo esc_attr($stat['class']); ?>">
                     <div class="stat-header">
                         <span class="stat-icon" aria-hidden="true"><span class="dashicons dashicons-<?php echo esc_attr($stat['icon']); ?>"></span></span>
-                        <h2 class="stat-label"><?php echo esc_html($stat['label']); ?></h2>
+                        <h2 class="stat-label">
+                            <?php if (!empty($stat['url'])): ?>
+                                <a class="stat-card-link" href="<?php echo esc_url($stat['url']); ?>"><?php echo esc_html($stat['label']); ?></a>
+                            <?php else: ?>
+                                <?php echo esc_html($stat['label']); ?>
+                            <?php endif; ?>
+                        </h2>
                     </div>
                     <div class="stat-number"><?php echo esc_html($stat['value']); ?></div>
                     <p class="stat-description"><?php echo esc_html($stat['description']); ?></p>
-                    <?php if (!empty($stat['link'])): ?>
-                        <a class="stat-link" href="<?php echo esc_url($stat['link']['url']); ?>"><?php echo esc_html($stat['link']['label']); ?><span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span></a>
-                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -565,6 +569,14 @@ function wpiko_chatbot_dashboard_section() {
                             </li>
                         <?php endforeach; ?>
                     </ul>
+                    <?php if ($is_configured) : ?>
+                        <p class="setup-rerun">
+                            <a class="wpiko-rerun-setup" href="<?php echo esc_url(wpiko_chatbot_setup_wizard_url()); ?>">
+                                <span class="dashicons dashicons-flag" aria-hidden="true"></span>
+                                <?php esc_html_e('Run setup again', 'wpiko-chatbot'); ?>
+                            </a>
+                        </p>
+                    <?php endif; ?>
                     </div>
 
                     <?php if ($features) : ?>
@@ -641,6 +653,80 @@ function wpiko_chatbot_dashboard_section() {
             ?>
     </div>
     <?php
+}
+
+/**
+ * Conversations with activity in the last 7 days (today and the 6 days before,
+ * as in AI usage & cost), and in the same stretch of time one week earlier.
+ *
+ * The earlier stretch also ends at the current time of day, so a day that has
+ * just started is not compared with a full one.
+ *
+ * @return array{recent: int, earlier: int|null, start_date: string} earlier is null when it cannot be compared.
+ */
+function wpiko_chatbot_dashboard_week_stats()
+{
+    global $wpdb;
+
+    // Conversation times are saved in site time.
+    $now = new DateTimeImmutable('now', wp_timezone());
+    $start = $now->setTime(0, 0, 0)->modify('-6 days');
+    $earlier_start = $start->modify('-7 days')->format('Y-m-d H:i:s');
+    $earlier_end = $now->modify('-7 days')->format('Y-m-d H:i:s');
+    $recent_start = $start->format('Y-m-d H:i:s');
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live numbers on the plugin dashboard only.
+    $counts = $wpdb->get_row($wpdb->prepare(
+        "SELECT
+            COUNT(DISTINCT CASE WHEN timestamp >= %s THEN session_id END) AS recent,
+            COUNT(DISTINCT CASE WHEN timestamp <= %s THEN session_id END) AS earlier
+         FROM `{$wpdb->prefix}wpiko_chatbot_conversations`
+         WHERE timestamp >= %s",
+        $recent_start,
+        $earlier_end,
+        $earlier_start
+    ));
+
+    // With Pro's automatic cleanup set to 7 days, the earlier conversations are already deleted.
+    $deleted = get_option('wpiko_chatbot_enable_auto_delete', false) && (int) get_option('wpiko_chatbot_auto_delete_days', 90) < 14;
+
+    return array(
+        'recent' => $counts ? (int) $counts->recent : 0,
+        'earlier' => $counts && !$deleted ? (int) $counts->earlier : null,
+        'start_date' => $start->format('Y-m-d'),
+    );
+}
+
+/** Text under the "Conversations, last 7 days" number. */
+function wpiko_chatbot_dashboard_week_label($week)
+{
+    if ($week['earlier'] === null) {
+        return __('Including today.', 'wpiko-chatbot');
+    }
+    if ($week['recent'] === $week['earlier']) {
+        return __('Same as a week earlier.', 'wpiko-chatbot');
+    }
+    if ($week['earlier'] === 0) {
+        return __('None a week earlier.', 'wpiko-chatbot');
+    }
+    $label = $week['recent'] > $week['earlier']
+        /* translators: %s: number of conversations. */
+        ? __('Up from %s a week earlier.', 'wpiko-chatbot')
+        /* translators: %s: number of conversations. */
+        : __('Down from %s a week earlier.', 'wpiko-chatbot');
+    return sprintf($label, number_format($week['earlier']));
+}
+
+/** Conversations page, filtered to a range of days when given (Y-m-d). */
+function wpiko_chatbot_dashboard_conversations_url($start_date = '', $end_date = '')
+{
+    $args = array('page' => 'ai-chatbot', 'tab' => 'conversations');
+    if ($start_date !== '') {
+        $args['start_date'] = $start_date;
+        $args['end_date'] = $end_date;
+        $args['wpiko_conversations_filter_nonce'] = wp_create_nonce('wpiko_conversations_filter');
+    }
+    return wp_nonce_url(add_query_arg($args, admin_url('admin.php')), 'wpiko_chatbot_tab_nonce');
 }
 
 /**

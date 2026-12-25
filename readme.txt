@@ -169,6 +169,10 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 * Fix: Email and phone links in replies, such as `[Email us](mailto:hello@example.com)` and `[Call us](tel:+15550100)`, now show only the link text and open the visitor's email or phone app. Before, visitors saw the brackets and the address.
 * Fix: Opening the contact form (WPiko AI Chatbot Pro) before a chat has started now hides the pre-made questions, so the form gets the full chat area. Before, they stayed below it, cut off. They come back when the visitor cancels the form.
 * Fix: On phones, the plugin's menu button in the admin stays usable when other plugins fill the WordPress toolbar. Before, the toolbar's user icon could drop on top of it, so tapping the menu opened your profile.
+* Improve: The Dashboard has a new "Conversations, last 7 days" card that shows whether there are more or fewer than a week earlier. It replaces "Total messages", which is now under "Total conversations".
+* Improve: The Dashboard cards for total, last 7 days and today's conversations now open the Conversations page, filtered to the same days.
+* Improve: The Dashboard cards fit every screen without gaps: two per row on phones, and all five in one row on laptops.
+* Improve: "Run setup again" moved from the top of the Dashboard to Configuration status.
 * Update: Verified OpenAI API pricing on December 25, 2026.
 
 Older releases: `changelog.txt`.
