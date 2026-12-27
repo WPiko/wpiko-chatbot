@@ -39,7 +39,7 @@ jQuery(document).ready(function ($) {
         // NOTE: This instruction template is also defined in includes/instructions-handler.php
         // If you modify this template, make sure to update both files to keep them in sync
         var mainInstructions = "You are an " + assistantType + " for the website " + websiteName + ". " +
-            "The website specializes in " + websiteSpecialization + ". " +
+            (websiteSpecialization ? "The website specializes in " + websiteSpecialization + ". " : "") +
             "Your goal is to provide helpful, accurate, and engaging responses to questions about this website and what it offers " +
             "while maintaining a " + assistantTone + " and " + assistantStyle + " tone. " +
             "Always respond as if you are a helpful member of the website team.";

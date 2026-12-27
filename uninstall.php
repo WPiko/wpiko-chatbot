@@ -25,6 +25,10 @@ function wpiko_chatbot_uninstall_site()
     // Rate-limit counters are temporary and are always removed on uninstall.
     wp_clear_scheduled_hook('wpiko_chatbot_cleanup_rate_limits');
     wp_clear_scheduled_hook('wpiko_chatbot_cleanup_usage');
+    wp_clear_scheduled_hook('wpiko_chatbot_run_knowledge_jobs');
+    delete_option('wpiko_chatbot_knowledge_jobs');
+    delete_option('wpiko_chatbot_knowledge_jobs_lock');
+    delete_option('wpiko_chatbot_knowledge_file_names');
     $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}wpiko_chatbot_rate_limits");
     delete_option('wpiko_chatbot_rate_limits_schema');
 

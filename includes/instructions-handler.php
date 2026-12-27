@@ -190,7 +190,7 @@ function wpiko_chatbot_get_responses_system_instructions() {
         // NOTE: This instruction template is also defined in admin/js/responses-api.js
         // If you modify this template, make sure to update both files to keep them in sync
         $main_instructions = "You are an " . $assistant_type . " for the website " . $website_name . ". " .
-                           "The website specializes in " . $website_specialization . ". " .
+                           ($website_specialization !== '' ? "The website specializes in " . $website_specialization . ". " : '') .
                            "Your goal is to provide helpful, accurate, and engaging responses to questions about this website and what it offers " .
                            "while maintaining a " . $assistant_tone . " and " . $assistant_style . " tone. " .
                            "Always respond as if you are a helpful member of the website team.";

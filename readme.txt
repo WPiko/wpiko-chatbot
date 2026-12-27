@@ -3,7 +3,7 @@ Contributors: wpiko
 Tags: chatbot, chatgpt, openai, customer-service, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.1.9
+Stable tag: 2.1.10
 Requires PHP: 7.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -161,6 +161,11 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 
 
 == Changelog ==
+
+= 2.1.10 =
+* Feature: WPiko MCP, our plugin that connects your AI assistant to your website, can now see how the chatbot is set up and suggest changes: instructions, texts, pre-made questions, greeting, colors, position, model and message limits, and the pages the chatbot learns from. Nothing changes until you approve it in WPiko MCP. Your OpenAI API key is never shown to it.
+* Fix: When the website specialization is empty, the chatbot's instructions no longer have the half sentence "The website specializes in .".
+* Developer: Other plugins can read and change the settings with `WPiko_Chatbot_Settings_API` and `WPiko_Chatbot_Knowledge_API`, when the constant `WPIKO_CHATBOT_SETTINGS_API` is defined.
 
 = 2.1.9 =
 * Feature: Added GPT-6.3 Astra, OpenAI's new flagship model, to AI Configuration with reasoning controls, knowledge file search and usage cost estimates.

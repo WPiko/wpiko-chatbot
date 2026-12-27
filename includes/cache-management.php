@@ -192,6 +192,11 @@ class WPiko_Chatbot_Cache_Manager
         // Clear various caches
         $cleared_plugins = $this->clear_chatbot_cache();
 
+        // Saved by another plugin (WPiko MCP): no notice, this isn't one of the chatbot's screens.
+        if (class_exists('WPiko_Chatbot_Settings_API', false) && WPiko_Chatbot_Settings_API::$writing) {
+            return;
+        }
+
         // If this is during a form submission (POST request), show immediate notice
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && !wp_doing_ajax()) {
             $this->show_immediate_cache_notice($cleared_plugins);

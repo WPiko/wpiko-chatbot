@@ -43,6 +43,13 @@ Quick learn and the shared knowledge Markdown converter
 on the local site at `/wp-content/plugins/wpiko-chatbot/tests/quick-learn-live.php`
 (as an admin; temporary pages, no OpenAI requests, `?show=1` prints the file).
 
+The settings and knowledge API that WPiko MCP uses (`includes/class-settings-api.php`,
+`includes/class-knowledge-api.php`) is checked on the local site, as an admin, at
+`/wp-content/plugins/wpiko-chatbot/tests/settings-api-live.php`, and Pro's part at
+`/wp-content/plugins/wpiko-chatbot-pro/tests/settings-api-live.php`. OpenAI is faked and the
+chatbot's settings are put back. A setting that is added, renamed or gets other limits in the
+admin screens must be changed in the API too.
+
 Exclude development tests from public release ZIPs.
 
 ## AI usage and cost

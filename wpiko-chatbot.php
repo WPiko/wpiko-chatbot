@@ -3,7 +3,7 @@
  * Plugin Name: WPiko AI Chatbot – ChatGPT Assistant & Customer Support
  * Plugin URI: https://wpiko.com/chatbot
  * Description: AI chatbot powered by your own OpenAI account. Learns your pages in minutes and answers visitors 24/7. No monthly subscription.
- * Version: 2.1.9
+ * Version: 2.1.10
  * Requires at least: 6.0
  * Requires PHP: 7.0
  * Author: WPiko
@@ -21,9 +21,11 @@ if (!defined('ABSPATH')) {
 define('WPIKO_CHATBOT_PLUGIN_FILE', __FILE__);
 define('WPIKO_CHATBOT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WPIKO_CHATBOT_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('WPIKO_CHATBOT_VERSION', '2.1.9');
+define('WPIKO_CHATBOT_VERSION', '2.1.10');
 // Changes when the conversations table changes.
 define('WPIKO_CHATBOT_DB_VERSION', '1.2');
+// Lets other plugins (WPiko MCP) read and change the settings: includes/class-settings-api.php.
+define('WPIKO_CHATBOT_SETTINGS_API', 1);
 define('WPIKO_CHATBOT_PRICING_URL', 'https://wpiko.com/chatbot-pricing/');
 
 // Ensures that the default options is set
@@ -236,6 +238,8 @@ require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/cache-management.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/nonce-refresh.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/conversation-translation.php';
 require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/user-limits.php';
+require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/class-settings-api.php';
+require_once WPIKO_CHATBOT_PLUGIN_DIR . 'includes/class-knowledge-api.php';
 
 // Register shortcode
 add_shortcode('wpiko_chatbot', 'wpiko_chatbot_shortcode');
