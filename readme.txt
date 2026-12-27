@@ -167,34 +167,12 @@ A Pro feature: pause the AI and chat with a visitor live from the mobile app or 
 * Fix: When the website specialization is empty, the chatbot's instructions no longer have the half sentence "The website specializes in .".
 * Developer: Other plugins can read and change the settings with `WPiko_Chatbot_Settings_API` and `WPiko_Chatbot_Knowledge_API`, when the constant `WPIKO_CHATBOT_SETTINGS_API` is defined.
 
-= 2.1.9 =
-* Feature: Added GPT-6.3 Astra, OpenAI's new flagship model, to AI Configuration with reasoning controls, knowledge file search and usage cost estimates.
-* Improve: AI Configuration now says what the selected model is best for, right under the model dropdown, so it is easier to choose one. The Reasoning and Speed stars were removed from the model details, because OpenAI no longer publishes these ratings.
-* Fix: Links to your own pages that the chatbot writes without the domain, such as `[Support](/support/)`, are now clickable. Before, visitors saw the brackets and the address as plain text.
-* Fix: Email and phone links in replies, such as `[Email us](mailto:hello@example.com)` and `[Call us](tel:+15550100)`, now show only the link text and open the visitor's email or phone app. Before, visitors saw the brackets and the address.
-* Fix: Opening the contact form (WPiko AI Chatbot Pro) before a chat has started now hides the pre-made questions, so the form gets the full chat area. Before, they stayed below it, cut off. They come back when the visitor cancels the form.
-* Fix: On phones, the plugin's menu button in the admin stays usable when other plugins fill the WordPress toolbar. Before, the toolbar's user icon could drop on top of it, so tapping the menu opened your profile.
-* Fix: A reply is no longer lost when the visitor opens another page, or their connection drops, while the chatbot is answering. The reply is finished, saved under Conversations and shown on the next page. Before, the chat showed "network error" and the reply was gone.
-* Fix: Message limits now count each visitor separately on sites behind Cloudflare or a proxy on the server's own network. Before, visitors could share one limit, so some were told too early that they had reached the maximum number of messages.
-* Improve: The visitor's location is now looked up once per conversation, after the reply, so it no longer delays the chat. Before, it was looked up for every message and every reply.
-* Improve: Visitor locations now come from FreeIPAPI, a service in Germany, over an encrypted connection. It replaces ip-api.com, whose free service is not for business websites.
-* Improve: The visitor's city and country are now shown in the conversation details in the free version too. Before, this needed WPiko AI Chatbot Pro.
-* Feature: Conversations has a Visitor location setting to turn the lookup off.
-* Improve: Conversations load faster on sites with many messages, and the plugin no longer checks its database table on every page load.
-* Fix: Opening a conversation from a user who has since been deleted no longer causes a PHP warning.
-* Security: Updated DOMPurify, which cleans the chatbot's messages in the browser, to 3.5.2.
-* Improve: The Dashboard has a new "Conversations, last 7 days" card that shows whether there are more or fewer than a week earlier. It replaces "Total messages", which is now under "Total conversations".
-* Improve: The Dashboard cards for total, last 7 days and today's conversations now open the Conversations page, filtered to the same days.
-* Improve: The Dashboard cards fit every screen without gaps: two per row on phones, and all five in one row on laptops.
-* Improve: "Run setup again" moved from the top of the Dashboard to Configuration status.
-* Update: Verified OpenAI API pricing on December 25, 2026.
-
 Older releases: `changelog.txt`.
 
 == Upgrade Notice ==
 
-= 2.1.9 =
-Adds GPT-6.3 Astra, keeps replies when a visitor changes page, and replaces the visitor location service (see External Services). Fixes links to your own pages, emails and phone numbers.
+= 2.1.10 =
+WPiko MCP can now see the chatbot's settings and suggest changes. Also fixes a half sentence in the chatbot's instructions when the website specialization is empty.
 
 == External Services ==
 
